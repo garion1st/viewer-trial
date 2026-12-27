@@ -92,7 +92,7 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
 #ttsbar button{min-width:72px;color:#e8ecf1;background:#1a1f26;border-color:#2a313b}
 #ttsPill{position:absolute;right:10px;bottom:6px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;z-index:6;opacity:.55;color:#e8ecf1;background:#1a1f26;border:1px solid #2a313b;font-size:16px}
 #ttsBtn{display:none!important}
-#imgZoom{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:none;overflow:auto}#imgZoom.on{display:block}#imgZoom img{width:200%;max-width:none;margin:0 auto;display:block}
+#imgZoom{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.94);display:none;overflow:hidden;touch-action:none}#imgZoom.on{display:block}#imgZoom img{position:absolute;left:50%;top:50%;max-width:100%;max-height:100%;transform-origin:center}#imgZoom button{position:absolute;right:14px;top:14px;z-index:2;width:48px;height:48px;border-radius:50%;font-size:24px}
 </style>
 </head>
 <body>
@@ -107,7 +107,7 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
-  <p class="legend" id="ver" style="margin-top:4px">내 서재 뷰어 v2.0.2 <button id="updBtn">업데이트 확인</button></p>
+  <p class="legend" id="ver" style="margin-top:4px">내 서재 뷰어 v2.0.3 <button id="updBtn">업데이트 확인</button></p>
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
 </section>
 
@@ -1043,5 +1043,17 @@ setTimeout(()=>trialBackup('start'),4000);
 window.__app={openBook,next,prev,get B(){return B},get cur(){return cur},get pageMap(){return pageMap},get cw(){return cw},get T(){return T},curOffset,closeBook,seriesOf,decodeTxt,mergeRec,epubParse,gotoFrac};
 }
 </script>
-<div id="imgZoom"><img alt=""></div><script>document.addEventListener("pointerup",e=>{const z=document.getElementById("imgZoom");if(e.target.closest("#imgZoom")){z.classList.remove("on");e.stopPropagation();return}const im=e.target.closest("#flow img,#flow image");if(im){e.preventDefault();e.stopPropagation();z.querySelector("img").src=im.src||im.getAttribute("href");z.classList.add("on")}},true);document.getElementById("updBtn")?.addEventListener("click",()=>{if(window.AndroidTrial&&AndroidTrial.checkUpdate)AndroidTrial.checkUpdate();else alert("앱에서만 업데이트할 수 있어요")});</script></body>
+<div id="imgZoom"><img alt=""><button id="imgZoomClose">×</button></div><script>
+(()=>{const z=document.getElementById("imgZoom"),im=z.querySelector("img");let sc=1,tx=0,ty=0,pts=new Map(),last=null,pinch=0;
+const draw=()=>im.style.transform=`translate(calc(-50% + ${tx}px),calc(-50% + ${ty}px)) scale(${sc})`;
+const open=src=>{im.src=src;sc=1;tx=ty=0;draw();z.classList.add("on")};
+document.addEventListener("pointerdown",e=>{const t=e.target.closest("#flow img");if(t)e.stopPropagation()},true);
+document.addEventListener("pointerup",e=>{const t=e.target.closest("#flow img");if(t){e.preventDefault();e.stopPropagation();open(t.src)}},true);
+document.getElementById("imgZoomClose").onclick=()=>z.classList.remove("on");
+z.addEventListener("pointerdown",e=>{if(e.target.id==="imgZoomClose")return;z.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY};if(pts.size===2){const a=[...pts.values()];pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
+z.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinch)sc=Math.min(5,Math.max(1,sc*d/pinch));pinch=d}else if(last&&sc>1){tx+=e.clientX-last.x;ty+=e.clientY-last.y}last={x:e.clientX,y:e.clientY};draw()});
+const end=e=>{pts.delete(e.pointerId);pinch=0;last=null};z.addEventListener("pointerup",end);z.addEventListener("pointercancel",end);
+let tap=0;z.addEventListener("click",e=>{if(e.target.id==="imgZoomClose")return;const n=Date.now();if(n-tap<300){sc=sc>1?1:2.5;if(sc===1)tx=ty=0;draw()}tap=n});
+document.getElementById("updBtn")?.addEventListener("click",()=>{if(window.AndroidTrial&&AndroidTrial.checkUpdate)AndroidTrial.checkUpdate();else alert("앱에서만 업데이트할 수 있어요")});})();
+</script></body>
 </html>
