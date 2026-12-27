@@ -93,7 +93,7 @@ class MainActivity : Activity() {
                 (window.decorView as FrameLayout).addView(view, FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT))
-                setImmersive(true)
+                applyImmersive(true)
             }
 
             override fun onHideCustomView() = hideCustomView()
@@ -106,7 +106,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun setImmersive(on: Boolean) {
+    private fun applyImmersive(on: Boolean) {
         val controller = window.insetsController ?: return
         if (on) {
             controller.hide(WindowInsets.Type.systemBars())
@@ -123,7 +123,7 @@ class MainActivity : Activity() {
         customView = null
         customViewCallback?.onCustomViewHidden()
         customViewCallback = null
-        setImmersive(false)
+        applyImmersive(false)
     }
 
     @Deprecated("시험 앱: 뒤로가기 규약을 한 곳에서 처리")
