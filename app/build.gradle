@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+android {
+    namespace 'com.example.viewertrial'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.example.viewertrial'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '0.1-trial'
+    }
+    signingConfigs {
+        trial {
+            // 키·비밀번호는 저장소에 두지 않는다. GitHub Secrets에서 환경변수로만 받는다.
+            def ks = System.getenv('TRIAL_KEYSTORE_PATH')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('TRIAL_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('TRIAL_KEY_ALIAS')
+                keyPassword System.getenv('TRIAL_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (System.getenv('TRIAL_KEYSTORE_PATH')) signingConfig signingConfigs.trial
+        }
+        release { minifyEnabled false }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
