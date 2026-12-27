@@ -15,22 +15,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
-          key: viewer-debug-keystore-v1
-      - name: 시험용 서명 키 복원 (Secrets가 있을 때만)
-        env:
-          TRIAL_KEYSTORE_BASE64: ${{ secrets.TRIAL_KEYSTORE_BASE64 }}
+          key: viewer-debug-keystore-v2
+      - name: 서명 키 준비
         run: |
-          if [ -n "$TRIAL_KEYSTORE_BASE64" ]; then
-            echo "$TRIAL_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/trial.keystore"
-            echo "TRIAL_KEYSTORE_PATH=$RUNNER_TEMP/trial.keystore" >> "$GITHUB_ENV"
-          else
-            echo "Secrets 없음: 디버그 키로 빌드 (판마다 키가 달라 덮어 설치가 안 될 수 있음)"
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
+          sha256sum ~/.android/debug.keystore
       - name: 빌드
-        env:
-          TRIAL_KEYSTORE_PASSWORD: ${{ secrets.TRIAL_KEYSTORE_PASSWORD }}
-          TRIAL_KEY_ALIAS: ${{ secrets.TRIAL_KEY_ALIAS }}
-          TRIAL_KEY_PASSWORD: ${{ secrets.TRIAL_KEY_PASSWORD }}
         run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with: {name: viewer-trial-apk, path: app/build/outputs/apk/debug/*.apk}
