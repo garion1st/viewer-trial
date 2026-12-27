@@ -11,6 +11,11 @@ jobs:
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.7'}
+      - name: 서명 키 보관
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: viewer-debug-keystore-v1
       - name: 시험용 서명 키 복원 (Secrets가 있을 때만)
         env:
           TRIAL_KEYSTORE_BASE64: ${{ secrets.TRIAL_KEYSTORE_BASE64 }}
