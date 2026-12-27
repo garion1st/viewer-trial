@@ -92,6 +92,7 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
 #ttsbar button{min-width:72px;color:#e8ecf1;background:#1a1f26;border-color:#2a313b}
 #ttsPill{position:absolute;right:10px;bottom:6px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;z-index:6;opacity:.55;color:#e8ecf1;background:#1a1f26;border:1px solid #2a313b;font-size:16px}
 #ttsBtn{display:none!important}
+#imgZoom{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:none;overflow:auto}#imgZoom.on{display:block}#imgZoom img{width:200%;max-width:none;margin:0 auto;display:block}
 </style>
 </head>
 <body>
@@ -106,7 +107,7 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
-  <p class="legend" id="ver" style="margin-top:4px">내 서재 뷰어 v1.5.1</p>
+  <p class="legend" id="ver" style="margin-top:4px">내 서재 뷰어 v2.0.1 <button id="updBtn">업데이트 확인</button></p>
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
 </section>
 
@@ -246,6 +247,9 @@ function seriesMap(all){
   const titles=new Map();for(const x of mp.values())if(x&&!/\s*외전$/.test(x.title))titles.set(x.key,x.title);
   for(const [id,x] of mp){if(!x)continue;const mt=x.title.match(/^(.*\S)\s*외전$/);if(!mt)continue;
     const pk=normKey(mt[1]);if(titles.has(pk))mp.set(id,{key:pk,title:titles.get(pk),vol:1000+x.vol,side:true})}
+  // 권수 없는 단편·특전 등도 같은 시리즈 제목으로 시작하면 그 묶음 뒤에 붙임
+  for(const m of all){if(mp.get(m.id))continue;const name=normKey(m.name.replace(/\.(epub|pdf|txt)$/i,''));
+    for(const [k,t] of titles){if(name===k||name.startsWith(k+' ')){mp.set(m.id,{key:k,title:t,vol:2000,side:true});break}}}
   return mp;
 }
 async function epubSeries(buf){
@@ -1039,5 +1043,5 @@ setTimeout(()=>trialBackup('start'),4000);
 window.__app={openBook,next,prev,get B(){return B},get cur(){return cur},get pageMap(){return pageMap},get cw(){return cw},get T(){return T},curOffset,closeBook,seriesOf,decodeTxt,mergeRec,epubParse,gotoFrac};
 }
 </script>
-</body>
+<div id="imgZoom"><img alt=""></div><script>document.addEventListener("click",e=>{const z=document.getElementById("imgZoom");if(e.target.closest("#imgZoom")){z.classList.remove("on");return}const im=e.target.closest("#flow img");if(im){z.querySelector("img").src=im.src;z.classList.add("on");z.scrollTo(z.scrollWidth/4,0)}});document.getElementById("updBtn")?.addEventListener("click",()=>{if(window.AndroidTrial&&AndroidTrial.checkUpdate)AndroidTrial.checkUpdate();else alert("앱에서만 업데이트할 수 있어요")});</script></body>
 </html>

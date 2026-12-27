@@ -15,6 +15,10 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.core.content.FileProvider
+import org.json.JSONObject
+import java.io.File
+import java.net.URL
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import java.text.SimpleDateFormat
@@ -185,6 +189,31 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        @JavascriptInterface
+        fun checkUpdate() {
+            Thread {
+                try {
+                    val txt = URL("https://raw.githubusercontent.com/garion1st/viewer-trial/main/update.json").readText()
+                    val o = JSONObject(txt)
+                    val code = o.getInt("versionCode")
+                    val cur = packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt()
+                    if (code <= cur) { runOnUiThread { toast("이미 최신 버전이에요") }; return@Thread }
+                    runOnUiThread { toast("새 버전을 내려받는 중이에요") }
+                    val dir = File(cacheDir, "updates").apply { mkdirs() }
+                    val apk = File(dir, "viewer.apk")
+                    URL(o.getString("apkUrl")).openStream().use { input -> apk.outputStream().use { input.copyTo(it) } }
+                    val uri = FileProvider.getUriForFile(this@MainActivity, "com.example.viewertrial.files", apk)
+                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    runOnUiThread { startActivity(intent) }
+                } catch (e: Exception) {
+                    runOnUiThread { toast("업데이트 확인 실패: ${e.message}") }
+                }
+            }.start()
+        }
+
         @JavascriptInterface
         fun saveBackup(json: String) {
             runOnUiThread {
