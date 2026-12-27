@@ -13,20 +13,19 @@ android {
         versionName '2.0.5'
     }
     signingConfigs {
-        trial {
-            // 키·비밀번호는 저장소에 두지 않는다. GitHub Secrets에서 환경변수로만 받는다.
-            def ks = System.getenv('TRIAL_KEYSTORE_PATH')
-            if (ks) {
-                storeFile file(ks)
-                storePassword System.getenv('TRIAL_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('TRIAL_KEY_ALIAS')
-                keyPassword System.getenv('TRIAL_KEY_PASSWORD')
-            }
+        fixed {
+            def ksFile = new File(buildDir, 'viewer.keystore')
+            ksFile.parentFile.mkdirs()
+            ksFile.bytes = new File(rootDir, 'viewer.keystore.b64').text.trim().decodeBase64()
+            storeFile ksFile
+            storePassword 'viewer123'
+            keyAlias 'viewer'
+            keyPassword 'viewer123'
         }
     }
     buildTypes {
         debug {
-            if (System.getenv('TRIAL_KEYSTORE_PATH')) signingConfig signingConfigs.trial
+            signingConfig signingConfigs.fixed
         }
         release { minifyEnabled false }
     }
