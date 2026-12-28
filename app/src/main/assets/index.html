@@ -107,7 +107,7 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
-  <p class="legend" id="ver" style="margin-top:4px">내 서재 뷰어 v2.0.6 <button id="updBtn">업데이트 확인</button></p>
+  <p class="legend" id="ver" style="margin-top:4px">내 서재 뷰어 v2.0.7 <button id="updBtn">업데이트 확인</button></p>
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
 </section>
 
@@ -1048,8 +1048,8 @@ window.__app={openBook,next,prev,get B(){return B},get cur(){return cur},get pag
 const draw=()=>im.style.transform=`translate(calc(-50% + ${tx}px),calc(-50% + ${ty}px)) scale(${sc})`;
 const open=src=>{im.src=src;sc=1;tx=ty=0;draw();z.classList.add("on")};
 let imgTap=null,imgDown=null,imgTimer=null;
-document.addEventListener("pointerdown",e=>{const t=e.target.closest("#flow img");imgDown=t?{x:e.clientX,y:e.clientY}:null},true);
-document.addEventListener("pointerup",e=>{const t=e.target.closest("#flow img");if(!t||!imgDown)return;if(Math.hypot(e.clientX-imgDown.x,e.clientY-imgDown.y)>12){clearTimeout(imgTimer);imgTap=null;return}e.preventDefault();e.stopPropagation();const now=Date.now(),x=e.clientX;if(imgTap&&now-imgTap<400){clearTimeout(imgTimer);imgTap=null;open(t.src)}else{imgTap=now;imgTimer=setTimeout(()=>{imgTap=null;const w=innerWidth;if(x<w/3)prev();else if(x>w*2/3)next();else toggleMenu(true)},400)}},true);
+document.addEventListener("pointerdown",e=>{const t=e.target.closest("#flow img,#flow image,#flow svg");imgDown=t?{x:e.clientX,y:e.clientY}:null},true);
+document.addEventListener("pointerup",e=>{const t=e.target.closest("#flow img,#flow image,#flow svg");if(!t||!imgDown)return;if(Math.hypot(e.clientX-imgDown.x,e.clientY-imgDown.y)>12){clearTimeout(imgTimer);imgTap=null;return}e.preventDefault();e.stopPropagation();const now=Date.now(),x=e.clientX;if(imgTap&&now-imgTap<400){clearTimeout(imgTimer);imgTap=null;open(t.src||t.getAttribute("href")||t.querySelector("image")?.getAttribute("href"))}else{imgTap=now;imgTimer=setTimeout(()=>{imgTap=null;const w=innerWidth;if(x<w/3)prev();else if(x>w*2/3)next();else toggleMenu(true)},400)}},true);
 document.getElementById("imgZoomClose").onclick=()=>z.classList.remove("on");
 z.addEventListener("pointerdown",e=>{if(e.target.id==="imgZoomClose")return;z.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY};if(pts.size===2){const a=[...pts.values()];pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
 z.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinch)sc=Math.min(5,Math.max(1,sc*d/pinch));pinch=d}else if(last&&sc>1){tx+=e.clientX-last.x;ty+=e.clientY-last.y}last={x:e.clientX,y:e.clientY};draw()});
