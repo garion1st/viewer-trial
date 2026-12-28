@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
+import android.provider.Settings
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -18,7 +19,9 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import java.text.SimpleDateFormat
@@ -28,7 +31,7 @@ import java.util.Locale
 /**
  * 내 서재 뷰어 시험 앱.
  * - 고정 주소 https://appassets.androidplatform.net/assets/index.html (바꾸면 책·기록이 안 보임)
- * - 인터넷 권한 없음. CDN 없이 앱 안 파일만 씀
+ * - 책은 앱 안 파일로 읽고, 인터넷은 업데이트 확인에만 씀
  * - 뒤로가기: 전체화면 해제 -> 시트 닫기 -> 메뉴 닫기 -> 책 닫기 -> 앱 종료
  * - 자동 백업: 웹이 JSON을 넘기면 SAF로 고른 폴더에 파일로 씀 (최근 7개, 앱을 지워도 남음)
  */
@@ -105,6 +108,7 @@ class MainActivity : Activity() {
         webView.addJavascriptInterface(Bridge(), "AndroidTrial")
         if (savedInstanceState == null) {
             webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+            webView.postDelayed({ Bridge().checkUpdate(true) }, 3000)
         } else {
             webView.restoreState(savedInstanceState)
         }
@@ -190,18 +194,42 @@ class MainActivity : Activity() {
 
     inner class Bridge {
         @JavascriptInterface
-        fun checkUpdate() {
+        fun checkUpdate() = checkUpdate(false)
+
+        fun checkUpdate(silent: Boolean) {
             Thread {
                 try {
-                    val txt = URL("https://raw.githubusercontent.com/garion1st/viewer-trial/main/update.json").readText()
-                    val o = JSONObject(txt)
+                    val conn = URL("https://raw.githubusercontent.com/garion1st/viewer-trial/main/update.json?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection
+                    conn.connectTimeout = 10000; conn.readTimeout = 15000
+                    conn.instanceFollowRedirects = true; conn.useCaches = false
+                    if (conn.responseCode != 200) throw IllegalStateException("HTTP ${conn.responseCode}")
+                    val o = JSONObject(conn.inputStream.bufferedReader().readText())
                     val code = o.getInt("versionCode")
                     val cur = packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt()
-                    if (code <= cur) { runOnUiThread { toast("이미 최신 버전이에요") }; return@Thread }
+                    if (code <= cur) { if (!silent) runOnUiThread { toast("이미 최신 버전이에요") }; return@Thread }
+                    if (!packageManager.canRequestPackageInstalls()) {
+                        runOnUiThread {
+                            toast("업데이트 설치를 위해 '이 출처 허용'을 켜 주세요")
+                            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                        }
+                        return@Thread
+                    }
                     runOnUiThread { toast("새 버전을 내려받는 중이에요") }
                     val dir = File(cacheDir, "updates").apply { mkdirs() }
-                    val apk = File(dir, "viewer.apk")
-                    URL(o.getString("apkUrl")).openStream().use { input -> apk.outputStream().use { input.copyTo(it) } }
+                    val part = File(dir, "viewer.apk.part"); val apk = File(dir, "viewer.apk")
+                    val dl = URL(o.getString("apkUrl")).openConnection() as HttpURLConnection
+                    dl.connectTimeout = 10000; dl.readTimeout = 60000; dl.instanceFollowRedirects = true
+                    if (dl.responseCode != 200) throw IllegalStateException("다운로드 HTTP ${dl.responseCode}")
+                    dl.inputStream.use { input -> part.outputStream().use { input.copyTo(it) } }
+                    if (part.length() == 0L) throw IllegalStateException("받은 파일이 비어 있어요")
+                    val sha = o.optString("sha256")
+                    if (sha.isNotEmpty()) {
+                        val digest = MessageDigest.getInstance("SHA-256").digest(part.readBytes())
+                            .joinToString("") { "%02x".format(it) }
+                        if (!digest.equals(sha, true)) { part.delete(); throw IllegalStateException("파일 검증 실패") }
+                    }
+                    if (apk.exists()) apk.delete()
+                    if (!part.renameTo(apk)) throw IllegalStateException("파일 준비 실패")
                     val uri = FileProvider.getUriForFile(this@MainActivity, "com.example.viewertrial.files", apk)
                     val intent = Intent(Intent.ACTION_VIEW).apply {
                         setDataAndType(uri, "application/vnd.android.package-archive")
@@ -209,7 +237,7 @@ class MainActivity : Activity() {
                     }
                     runOnUiThread { startActivity(intent) }
                 } catch (e: Exception) {
-                    runOnUiThread { toast("업데이트 확인 실패: ${e.message}") }
+                    if (!silent) runOnUiThread { toast("업데이트 확인 실패: ${e.message}") }
                 }
             }.start()
         }
