@@ -9,8 +9,8 @@ android {
         applicationId 'com.example.viewertrial'
         minSdk 26
         targetSdk 34
-        versionCode 14
-        versionName '2.0.13'
+        versionCode 15
+        versionName '2.0.14'
     }
     signingConfigs {
         fixed {
@@ -33,3 +33,23 @@ android {
     kotlinOptions { jvmTarget = '17' }
 }
 dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
+
+tasks.register('decodeDesignAssets') {
+    doLast {
+        def outDir = new File(buildDir, 'generated/designAssets/assets')
+        fileTree(dir: rootDir, includes: ['design-assets/**/*.b64']).each { f ->
+            def rel = rootDir.toPath().relativize(f.toPath()).toString()
+                .replace('design-assets/', '').replace('.b64', '')
+            def target = new File(outDir, rel)
+            target.parentFile.mkdirs()
+            target.bytes = f.text.trim().decodeBase64()
+        }
+        def resDir = new File(buildDir, 'generated/designRes/drawable')
+        resDir.mkdirs()
+        new File(resDir, 'ic_launcher_foreground.png').bytes =
+            new File(rootDir, 'design-icon.png.b64').text.trim().decodeBase64()
+    }
+}
+android.sourceSets.main.assets.srcDirs += "$buildDir/generated/designAssets"
+android.sourceSets.main.res.srcDirs += "$buildDir/generated/designRes"
+tasks.named('preBuild').configure { dependsOn 'decodeDesignAssets' }
