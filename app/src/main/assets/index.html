@@ -174,7 +174,7 @@ body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,b
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
-  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.5.0 <button id="updBtn">업데이트 확인</button></p>
+  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.5.1 <button id="updBtn">업데이트 확인</button></p>
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
 <div id="home"><h1>귤이의 책방</h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
 <div id="my"><h1>마이</h1><div id="attend"></div><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer"></p></div>
@@ -1295,14 +1295,14 @@ setInterval(()=>{if(document.body.classList.contains('tab-home')&&!document.hidd
 })();
 </script><script>
 (()=>{let cur=new Date();cur.setDate(1);
-const days=()=>{try{return JSON.parse(localStorage.getItem('attendDays')||'[]')}catch(e){return[]}};
-window.__attendMark=()=>{try{const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');const a=days();if(!a.includes(k)){a.push(k);localStorage.setItem('attendDays',JSON.stringify(a))}}catch(e){}};
-function render(){const a=new Set(days()),y=cur.getFullYear(),m=cur.getMonth(),first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
+const days=()=>{try{const v=JSON.parse(localStorage.getItem('attendDays')||'{}');return Array.isArray(v)?Object.fromEntries(v.map(k=>[k,0])):v}catch(e){return{}}};
+window.__attendMark=()=>{try{const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');const a=days();if(!(k in a)){a[k]=Math.floor(Math.random()*4);localStorage.setItem('attendDays',JSON.stringify(a))}}catch(e){}};
+function render(){const dm=days(),a=new Set(Object.keys(dm)),y=cur.getFullYear(),m=cur.getMonth(),first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
 let streak=0;const d=new Date();const key=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 if(!a.has(key(d)))d.setDate(d.getDate()-1);while(a.has(key(d))){streak++;d.setDate(d.getDate()-1)}
 let h=`<div class="hd"><button id="attPrev">‹</button><h2>${y}년 ${m+1}월 · 연속 ${streak}일</h2><button id="attNext">›</button></div><div class="cal">`;
 for(let i=0;i<first;i++)h+='<div></div>';
-for(let i=1;i<=last;i++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(i).padStart(2,'0');h+=`<div class="d">${i}${a.has(k)?'<img src="assets/stamp.webp" alt="">':''}</div>`}
+for(let i=1;i<=last;i++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(i).padStart(2,'0');h+=`<div class="d">${i}${a.has(k)?`<img src="assets/stamp${dm[k]||0}.webp" alt="">`:''}</div>`}
 document.getElementById('attend').innerHTML=h+'</div>';
 document.getElementById('attPrev').onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};
 document.getElementById('attNext').onclick=()=>{const n=new Date();n.setDate(1);if(cur<n){cur.setMonth(cur.getMonth()+1);render()}};}
