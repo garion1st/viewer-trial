@@ -170,9 +170,9 @@ body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,b
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
-  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.4.0 <button id="updBtn">업데이트 확인</button></p>
+  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.4.1 <button id="updBtn">업데이트 확인</button></p>
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
-<div id="home"><h1>귤이의 책방</h1><img id="homeAnim" src="assets/greet/winter-01.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
+<div id="home"><h1>귤이의 책방</h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
 <div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer"></p></div>
 <nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="my">마이</button></nav></section>
 
@@ -1286,7 +1286,7 @@ document.getElementById('myImport').onclick=()=>document.getElementById('importB
 document.getElementById('mySet').onclick=()=>document.getElementById('libSetBtn').click();
 document.getElementById('myUpd').onclick=()=>document.getElementById('updBtn').click();
 document.getElementById('myVer').textContent=document.getElementById('ver').textContent.replace('업데이트 확인','').trim();
-const frames=[1,2,3,4].map(n=>'assets/greet/winter-'+String(n).padStart(2,'0')+'.webp');let fi=0;
+const frames=[1,2,3,4,1,2,3,4,5,6].map(n=>'assets/home/winter-'+n+'.webp');let fi=0;
 setInterval(()=>{if(document.body.classList.contains('tab-home')&&!document.hidden){fi=(fi+1)%frames.length;document.getElementById('homeAnim').src=frames[fi]}},900);
 })();
 </script></body>
