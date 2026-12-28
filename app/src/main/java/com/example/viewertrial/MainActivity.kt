@@ -214,7 +214,7 @@ class MainActivity : Activity() {
                         }
                         return@Thread
                     }
-                    runOnUiThread { toast("새 버전을 내려받는 중이에요") }
+                    if (!silent) runOnUiThread { toast("새 버전을 내려받는 중이에요") }
                     val dir = File(cacheDir, "updates").apply { mkdirs() }
                     val part = File(dir, "viewer.apk.part"); val apk = File(dir, "viewer.apk")
                     val dl = URL(o.getString("apkUrl")).openConnection() as HttpURLConnection

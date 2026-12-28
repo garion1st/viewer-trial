@@ -107,7 +107,7 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
-  <p class="legend" id="ver" style="margin-top:4px">내 서재 뷰어 v2.0.10 <button id="updBtn">업데이트 확인</button></p>
+  <p class="legend" id="ver" style="margin-top:4px">내 서재 뷰어 v2.0.11 <button id="updBtn">업데이트 확인</button></p>
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
 </section>
 
@@ -730,7 +730,7 @@ const pts=new Map();let g0=null,lpT=null,pinch=null;
 $('reader').addEventListener('pointerdown',e=>{
   if(e.target.closest('.menu,#shade,#ttsbar,#ttsPill'))return;
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pts.size===1){g0={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,t:Date.now(),moved:false,long:false};
+  if(pts.size===1){g0={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,t:Date.now(),moved:false,long:false,img:!!e.target.closest('#flow img,#flow image,#flow svg')};
     clearTimeout(lpT);lpT=setTimeout(()=>{if(g0&&!g0.moved){g0.long=true}},480)}
   if(pts.size===2&&B?.kind==='pdf'){clearTimeout(lpT);const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:B.zoom.s,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,x:B.zoom.x,y:B.zoom.y};if(g0)g0.moved=true}
 });
@@ -752,7 +752,7 @@ function endPtr(e){
   if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
   if(pinch){if(pts.size<2)pinch=null;if(pts.size===0)g0=null;return}
   if(!g0||pts.size)return;clearTimeout(lpT);const st=g0;g0=null;
-  if(st.long){if(!document.fullscreenElement&&!menuOn&&!st.moved){wantFS=true;LS.set('fs',true);goFS()}return} // 꾹 누르기 = 전체화면
+  if(st.long){if(st.img)return;if(!document.fullscreenElement&&!menuOn&&!st.moved){wantFS=true;LS.set('fs',true);goFS()}return} // 꾹 누르기 = 전체화면
   const dx=e.clientX-st.x,dy=e.clientY-st.y;
   if(menuOn){if(!st.moved)toggleMenu(false);return}
   if(B?.kind==='pdf'&&B.zoom.s>1){if(!st.moved){B.zoom.s=1;pdfFit()}return}
@@ -1047,9 +1047,10 @@ window.__app={openBook,next,prev,get B(){return B},get cur(){return cur},get pag
 (()=>{const z=document.getElementById("imgZoom"),im=z.querySelector("img");let sc=1,tx=0,ty=0,pts=new Map(),last=null,pinch=0;
 const draw=()=>im.style.transform=`translate(calc(-50% + ${tx}px),calc(-50% + ${ty}px)) scale(${sc})`;
 const open=src=>{im.src=src;sc=1;tx=ty=0;draw();z.classList.add("on")};
-let imgTap=null,imgDown=null;
-document.addEventListener("pointerdown",e=>{const t=e.target.closest("#flow img,#flow image,#flow svg");imgDown=t?{x:e.clientX,y:e.clientY}:null});
-document.addEventListener("pointerup",e=>{const t=e.target.closest("#flow img,#flow image,#flow svg");if(!t||!imgDown)return;if(Math.hypot(e.clientX-imgDown.x,e.clientY-imgDown.y)>8){imgTap=null;return}const now=Date.now(),x=e.clientX,w=innerWidth;if(imgTap&&now-imgTap<400){imgTap=null;if(x<w/3)next();else if(x>w*2/3)prev();else toggleMenu(false);open(t.src||t.getAttribute("href")||t.querySelector("image")?.getAttribute("href"))}else imgTap=now});
+let imgTimer=null,imgDown=null;
+document.addEventListener("pointerdown",e=>{const t=e.target.closest("#flow img,#flow image,#flow svg");if(!t)return;imgDown={x:e.clientX,y:e.clientY};clearTimeout(imgTimer);imgTimer=setTimeout(()=>open(t.src||t.getAttribute("href")||t.querySelector("image")?.getAttribute("href")),500)});
+document.addEventListener("pointermove",e=>{if(imgDown&&Math.hypot(e.clientX-imgDown.x,e.clientY-imgDown.y)>8)clearTimeout(imgTimer)});
+["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,()=>{clearTimeout(imgTimer);imgDown=null}));
 document.getElementById("imgZoomClose").onclick=()=>z.classList.remove("on");
 z.addEventListener("pointerdown",e=>{if(e.target.id==="imgZoomClose")return;z.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY};if(pts.size===2){const a=[...pts.values()];pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
 z.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinch)sc=Math.min(5,Math.max(1,sc*d/pinch));pinch=d}else if(last&&sc>1){tx+=e.clientX-last.x;ty+=e.clientY-last.y}last={x:e.clientX,y:e.clientY};draw()});
