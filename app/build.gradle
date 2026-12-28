@@ -46,7 +46,7 @@ tasks.register('decodeDesignAssets') {
         }
         def resDir = new File(buildDir, 'generated/designRes/drawable')
         resDir.mkdirs()
-        new File(resDir, 'ic_launcher_foreground.png').bytes =
+        new File(resDir, 'ic_launcher_design.png').bytes =
             new File(rootDir, 'design-icon.png.b64').text.trim().decodeBase64()
     }
 }
