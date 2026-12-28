@@ -140,17 +140,19 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
 #ttsPill{position:absolute;right:10px;bottom:6px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;z-index:6;opacity:.55;color:#e8ecf1;background:#1a1f26;border:1px solid #2a313b;font-size:16px}
 #ttsBtn{display:none!important}
 #imgZoom{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.94);display:none;overflow:hidden;touch-action:none}#imgZoom.on{display:block}#imgZoom img{position:absolute;left:50%;top:50%;max-width:100%;max-height:100%;transform-origin:center}#imgZoom button{position:absolute;right:14px;top:14px;z-index:2;width:48px;height:48px;border-radius:50%;font-size:24px}
-#lib{background:#241a12;color:#f0e2cc;background-image:linear-gradient(rgba(36,26,18,.88),rgba(36,26,18,.94)),var(--deco,none);background-size:cover;background-position:center top;background-attachment:local}
-#lib button,#lib input,#lib select{background:#3a2b1d;border-color:#5a4630;color:#f0e2cc}
-#lib .book .t{color:#f0e2cc}#lib .book .m{color:#c9b18c}
-#lib .legend{color:#c9b18c}
-.dragH{position:absolute;left:4px;top:4px;z-index:5;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;background:rgba(36,26,18,.75)!important;color:#f0e2cc!important;border:1px solid #5a4630;touch-action:none;cursor:grab}
+#lib{background:#16181d;color:#e8ecf1;padding-bottom:76px}
+#lib button,#lib input,#lib select{background:#22262e;border-color:#343a45;color:#e8ecf1}
+#lib .book .t{color:#e8ecf1}#lib .book .m{color:#9aa3af}
+#lib .legend{color:#9aa3af}
+.dragH{display:none;position:absolute;left:4px;top:4px;z-index:5;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;background:rgba(36,26,18,.75)!important;color:#f0e2cc!important;border:1px solid #5a4630;touch-action:none;cursor:grab}
 .book.dragging{opacity:.55;outline:2px dashed #e8762b}
+body.moveMode .dragH{display:block}.book .more{display:none}
+#botnav{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;background:rgba(22,24,29,.97);border-top:1px solid #343a45;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}#botnav button{flex:1;border:0;background:none;color:#9aa3af;font-size:13px}#botnav button.on{color:#e8762b;font-weight:700}
 </style>
 </head>
 <body>
 <section id="lib">
-  <header id="hNorm"><h1>내 서재</h1><button id="libSetBtn">설정</button><button id="selBtn">선택</button><button class="pri" id="importBtn">가져오기</button></header>
+  <header id="hNorm"><h1>내 서재</h1><button id="libSetBtn">설정</button><button id="moveBtn">순서</button><button id="selBtn">선택</button><button class="pri" id="importBtn">가져오기</button></header>
   <header id="hSel" class="hide"><h1 id="selCount">0권 선택</h1><button id="selAll">전체 선택</button><button id="selCancel">취소</button></header>
   <input type="file" id="file" class="hide" multiple accept=".txt,.epub,.pdf,text/plain,application/epub+zip,application/pdf">
   <input type="file" id="fontFile" class="hide" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,application/x-font-ttf,application/x-font-otf,application/octet-stream">
@@ -162,9 +164,9 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
-  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.0.16 <button id="updBtn">업데이트 확인</button></p>
+  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.3.0 <button id="updBtn">업데이트 확인</button></p>
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
-</section>
+<nav id="botnav"><button data-nav="all" class="on">서재</button><button data-nav="reading">읽는 중</button><button data-nav="done">다 읽음</button><button data-nav="set">설정</button></nav></section>
 
 <section id="reader" class="hide">
   <div id="stage"><div id="flow"></div></div>
@@ -462,7 +464,7 @@ function bookLi(m,recentId,inGroup,volTxt){
 async function refreshLib(){
   metas=await allMeta();
   const q=$('q').value.trim().toLowerCase(),sort=$('sort').value;
-  let list=metas.filter(m=>!q||m.name.toLowerCase().includes(q));
+  let list=metas.filter(m=>(!q||m.name.toLowerCase().includes(q))&&(window.__libFilter==='done'?m.done:window.__libFilter==='reading'?(!m.done&&m.prog>0):true));
   const k={recent:m=>-(m.last||0),name:m=>m.name,added:m=>-m.added,size:m=>-m.size}[sort];
   list.sort((a,b)=>{const x=k(a),y=k(b);return typeof x==='string'?x.localeCompare(y,'ko',{numeric:true}):x-y});
   const recentId=metas.filter(m=>m.last).sort((a,b)=>b.last-a.last)[0]?.id;
@@ -531,7 +533,7 @@ $('selbar').addEventListener('click',async e=>{const b=e.target.closest('[data-s
 let lpB=null,lpFired=false;
 $('books').addEventListener('pointerdown',e=>{const o=e.target.closest('.open');if(!o)return;lpFired=false;const x=e.clientX,y=e.clientY;clearTimeout(lpB?.t);
   const ids=o.dataset.grp?groupIds(o.dataset.grp):[o.dataset.id];
-  lpB={x,y,t:setTimeout(()=>{lpFired=true;if(!selMode){ids.forEach(i=>sel.add(i));setSel(true)}else{const all=ids.every(i=>sel.has(i));ids.forEach(i=>all?sel.delete(i):sel.add(i));resetDel();refreshLib()}try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}},500)}});
+  lpB={x,y,t:setTimeout(()=>{lpFired=true;if(!selMode&&ids.length===1){moreMenu(ids[0])}else if(!selMode){ids.forEach(i=>sel.add(i));setSel(true)}else{const all=ids.every(i=>sel.has(i));ids.forEach(i=>all?sel.delete(i):sel.add(i));resetDel();refreshLib()}try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}},500)}});
 $('books').addEventListener('pointermove',e=>{if(lpB&&Math.hypot(e.clientX-lpB.x,e.clientY-lpB.y)>10){clearTimeout(lpB.t);lpB=null}});
 ['pointerup','pointercancel'].forEach(ev=>$('books').addEventListener(ev,()=>{if(lpB){clearTimeout(lpB.t);lpB=null}}));
 $('books').addEventListener('contextmenu',e=>e.preventDefault());
@@ -1243,7 +1245,7 @@ window.__trialBack=function(){
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)trialBackup('hidden')});
 setTimeout(()=>trialBackup('start'),4000);
-window.__app={openBook,next,prev,get B(){return B},get cur(){return cur},get pageMap(){return pageMap},get cw(){return cw},get T(){return T},curOffset,closeBook,seriesOf,decodeTxt,mergeRec,epubParse,gotoFrac};
+window.__refreshLib=refreshLib;window.__app={openBook,next,prev,get B(){return B},get cur(){return cur},get pageMap(){return pageMap},get cw(){return cw},get T(){return T},curOffset,closeBook,seriesOf,decodeTxt,mergeRec,epubParse,gotoFrac};
 }
 </script>
 <div id="imgZoom"><img alt=""><button id="imgZoomClose">×</button></div><script>
@@ -1266,5 +1268,8 @@ document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag
 document.addEventListener('pointermove',e=>{if(!drag)return;const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('#books li');if(el&&el!==drag.li){const r=el.getBoundingClientRect();el.parentNode.insertBefore(drag.li,e.clientY<r.top+r.height/2?el:el.nextSibling)}});
 document.addEventListener('pointerup',()=>{if(!drag)return;drag.li.classList.remove('dragging');const ord=[...document.querySelectorAll('#books [data-drag]')].map(x=>x.dataset.drag);try{localStorage.setItem('libOrder',JSON.stringify(ord))}catch(_){}const so=document.getElementById('sort');if(so)so.value='manual';drag=null});
 })();
+</script><script>
+document.getElementById('moveBtn').onclick=e=>{document.body.classList.toggle('moveMode');e.target.textContent=document.body.classList.contains('moveMode')?'완료':'순서'};
+document.getElementById('botnav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;if(b.dataset.nav==='set'){document.getElementById('libSetBtn').click();return}window.__libFilter=b.dataset.nav;document.querySelectorAll('#botnav button').forEach(x=>x.classList.toggle('on',x===b));window.__refreshLib&&window.__refreshLib()});
 </script></body>
 </html>
