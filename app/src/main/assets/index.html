@@ -154,6 +154,10 @@ body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,b
 #homeAnim{width:100%;border-radius:18px;transition:opacity .6s}
 @keyframes homeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 #my button{display:block;width:100%;margin:10px 0;text-align:left}
+#attend{margin:14px 0}#attend .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+#attend .d{aspect-ratio:1;border:1px solid #343a45;border-radius:8px;position:relative;font-size:11px;padding:2px;color:#9aa3af}
+#attend .d img{position:absolute;inset:18%;width:64%;height:64%;object-fit:contain}
+#attend .hd{display:flex;align-items:center;gap:8px}#attend .hd h2{flex:1;font-size:16px}
 </style>
 </head>
 <body>
@@ -170,10 +174,10 @@ body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,b
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
-  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.4.4 <button id="updBtn">업데이트 확인</button></p>
+  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.5.0 <button id="updBtn">업데이트 확인</button></p>
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
 <div id="home"><h1>귤이의 책방</h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
-<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer"></p></div>
+<div id="my"><h1>마이</h1><div id="attend"></div><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer"></p></div>
 <nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="my">마이</button></nav></section>
 
 <section id="reader" class="hide">
@@ -801,14 +805,14 @@ function pageOfOffset(o){
 }
 function goOffset(o,anim,keep){setPage(0,false,true);setPage(o>0?pageOfOffset(o):0,anim,keep);if(keep)cur.o=o}
 function relayout(){if(!B||B.kind!=='flow')return;const o=cur.o||0;renderChunk(cur.c);goOffset(o,false,true);startMeasure();if(T.on&&T.c===cur.c)hl(T.list[T.i])}
-function next(){
+function next(){window.__attendMark&&window.__attendMark();
   if(!B)return;B.viaLink=false;if(B.kind==='pdf'){pdfGo(B.page+1);return ttsMoved()}
   if(cur.p<cur.pages-1)setPage(cur.p+1,true);
   else if(cur.c<B.chunks.length-1){renderChunk(cur.c+1);setPage(0,false)}
   else{savePos(true);if(!offerNext())toast('마지막 페이지예요');return}
   savePosSoon();ttsMoved();
 }
-function prev(){
+function prev(){window.__attendMark&&window.__attendMark();
   if(!B)return;B.viaLink=false;if(B.kind==='pdf'){pdfGo(B.page-1);return ttsMoved()}
   if(cur.p>0)setPage(cur.p-1,true);
   else if(cur.c>0){renderChunk(cur.c-1);setPage(cur.pages-1,false)}
@@ -1288,6 +1292,21 @@ document.getElementById('myUpd').onclick=()=>document.getElementById('updBtn').c
 document.getElementById('myVer').textContent=document.getElementById('ver').textContent.replace('업데이트 확인','').trim();
 const frames=[1,2,3,4,5,6,7,8,9,10,11,12].map(n=>'assets/home/winter-'+n+'.webp');let fi=0;
 setInterval(()=>{if(document.body.classList.contains('tab-home')&&!document.hidden){fi=(fi+1)%frames.length;document.getElementById('homeAnim').src=frames[fi]}},2000);
+})();
+</script><script>
+(()=>{let cur=new Date();cur.setDate(1);
+const days=()=>{try{return JSON.parse(localStorage.getItem('attendDays')||'[]')}catch(e){return[]}};
+window.__attendMark=()=>{try{const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');const a=days();if(!a.includes(k)){a.push(k);localStorage.setItem('attendDays',JSON.stringify(a))}}catch(e){}};
+function render(){const a=new Set(days()),y=cur.getFullYear(),m=cur.getMonth(),first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
+let streak=0;const d=new Date();const key=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+if(!a.has(key(d)))d.setDate(d.getDate()-1);while(a.has(key(d))){streak++;d.setDate(d.getDate()-1)}
+let h=`<div class="hd"><button id="attPrev">‹</button><h2>${y}년 ${m+1}월 · 연속 ${streak}일</h2><button id="attNext">›</button></div><div class="cal">`;
+for(let i=0;i<first;i++)h+='<div></div>';
+for(let i=1;i<=last;i++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(i).padStart(2,'0');h+=`<div class="d">${i}${a.has(k)?'<img src="assets/stamp.webp" alt="">':''}</div>`}
+document.getElementById('attend').innerHTML=h+'</div>';
+document.getElementById('attPrev').onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};
+document.getElementById('attNext').onclick=()=>{const n=new Date();n.setDate(1);if(cur<n){cur.setMonth(cur.getMonth()+1);render()}};}
+render();setInterval(render,60000);
 })();
 </script></body>
 </html>
