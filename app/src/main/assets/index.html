@@ -140,6 +140,12 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
 #ttsPill{position:absolute;right:10px;bottom:6px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;z-index:6;opacity:.55;color:#e8ecf1;background:#1a1f26;border:1px solid #2a313b;font-size:16px}
 #ttsBtn{display:none!important}
 #imgZoom{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.94);display:none;overflow:hidden;touch-action:none}#imgZoom.on{display:block}#imgZoom img{position:absolute;left:50%;top:50%;max-width:100%;max-height:100%;transform-origin:center}#imgZoom button{position:absolute;right:14px;top:14px;z-index:2;width:48px;height:48px;border-radius:50%;font-size:24px}
+#lib{background:#241a12;color:#f0e2cc;background-image:linear-gradient(rgba(36,26,18,.88),rgba(36,26,18,.94)),var(--deco,none);background-size:cover;background-position:center top;background-attachment:local}
+#lib button,#lib input,#lib select{background:#3a2b1d;border-color:#5a4630;color:#f0e2cc}
+#lib .book .t{color:#f0e2cc}#lib .book .m{color:#c9b18c}
+#lib .legend{color:#c9b18c}
+.dragH{position:absolute;left:4px;top:4px;z-index:5;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;background:rgba(36,26,18,.75)!important;color:#f0e2cc!important;border:1px solid #5a4630;touch-action:none;cursor:grab}
+.book.dragging{opacity:.55;outline:2px dashed #e8762b}
 </style>
 </head>
 <body>
@@ -150,13 +156,13 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
   <input type="file" id="fontFile" class="hide" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,application/x-font-ttf,application/x-font-otf,application/octet-stream">
   <div id="greet" class="hide"><img id="greetImg" alt="소녀의 인사"><button id="greetClose" aria-label="인사 닫기">×</button></div>
   <div id="seriesHead" class="hide"><button id="seriesBack">← 서재</button><h2 id="seriesTitle"></h2></div>
-  <div class="tools"><input type="search" id="q" placeholder="제목 검색"><select id="sort" aria-label="정렬"><option value="recent">최근 읽음</option><option value="name">이름</option><option value="added">추가일</option><option value="size">크기</option></select></div>
+  <div class="tools"><input type="search" id="q" placeholder="제목 검색"><select id="sort" aria-label="정렬"><option value="manual">내 순서</option><option value="recent">최근 읽음</option><option value="name">이름</option><option value="added">추가일</option><option value="size">크기</option></select></div>
   <p class="legend"><span><i style="background:var(--red)"></i>최근</span><span><i style="background:var(--green)"></i>읽는 중</span><span><i style="background:var(--blue)"></i>다 읽음</span></p>
   <ul id="books"></ul>
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
-  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.0.15 <button id="updBtn">업데이트 확인</button></p>
+  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.0.16 <button id="updBtn">업데이트 확인</button></p>
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
 </section>
 
@@ -305,6 +311,7 @@ function initGreet(){
 function updGreet(){
   const st=LS.get('greetDeck',null),q=$('q')?$('q').value.trim():'';
   $('greet').classList.toggle('hide',!st||st.closed||selMode||!!seriesPage||!!q);
+  if(st)$('lib').style.setProperty('--deco',`url(assets/greet/winter-${String(st.card).padStart(2,'0')}.webp)`);
 }
 /* ---------- 서재 ---------- */
 let metas=[];
@@ -469,7 +476,7 @@ async function refreshLib(){
   if(inSeries){ // 시리즈 페이지: 권 표지 격자
     const g=groups.get(seriesPage),its=g.items.map(x=>x.m);
     $('seriesTitle').textContent=g.title+' · '+its.length+'권';
-    for(const m of its){html.push(bookLi(m,recentId,true,volLabel(m,smap.get(m.id),its)));shown.push(m.id)}
+    for(const m of its){html.push({key:'id:'+m.id,h:bookLi(m,recentId,true,volLabel(m,smap.get(m.id),its))});shown.push(m.id)}
   }else{
     const done=new Set();
     for(const m of list){
@@ -481,13 +488,14 @@ async function refreshLib(){
         const last=its.filter(x=>x.last).sort((a,b)=>b.last-a.last)[0];
         const nDone=its.filter(x=>x.done).length;
         const now=allDone?'다 읽음':last?volLabel(last,smap.get(last.id),its)+' 읽는 중':'안 읽음';
-        const allSel=its.every(x=>sel.has(x.id)),rep=last||its[0];
-        html.push(`<li class="book grp ${st}${selMode&&allSel?' sel':''}"><span class="ck"></span><button class="open" data-grp="${esc(sr.key)}">${coverHTML(rep,its.length+'권',st)}<span class="t">${esc(g.title)}</span><span class="m">시리즈 · ${now} · 다 읽은 책 ${nDone}권</span><span class="bar"><b style="width:${Math.round(nDone/its.length*100)}%"></b></span></button></li>`);
+        const allSel=its.every(x=>sel.has(x.id)),rep=its.find(x=>!x.done)||its[its.length-1];
+        html.push({key:'grp:'+sr.key,h:`<li class="book grp ${st}${selMode&&allSel?' sel':''}"><span class="ck"></span><button class="open" data-grp="${esc(sr.key)}">${coverHTML(rep,its.length+'권',st)}<span class="t">${esc(g.title)}</span><span class="m">시리즈 · ${now} · 다 읽은 책 ${nDone}권</span><span class="bar"><b style="width:${Math.round(nDone/its.length*100)}%"></b></span></button><button class="dragH" data-drag="grp:${esc(sr.key)}" aria-label="순서 이동">≡</button></li>`});
         its.forEach(x=>shown.push(x.id));
-      }else{html.push(bookLi(m,recentId,false));shown.push(m.id)}
+      }else{html.push({key:'id:'+m.id,h:bookLi(m,recentId,false).replace('</li>','<button class="dragH" data-drag="id:'+m.id+'" aria-label="순서 이동">≡</button></li>')});shown.push(m.id)}
     }
   }
-  $('books').innerHTML=html.join('');
+  if(sort==='manual'&&!inSeries&&!q){const ord=LS.get('libOrder',[]);html.sort((a,b)=>{const x=ord.indexOf(a.key),y=ord.indexOf(b.key);return (x<0?999:x)-(y<0?999:y)})}
+  $('books').innerHTML=html.map(x=>x.h).join('');
   $('empty').classList.toggle('hide',metas.length>0);
   updSel();updGreet();scanThumbs();
 }
@@ -1220,12 +1228,17 @@ async function trialBackup(reason){
 window.__trialBackup=trialBackup;
 window.__updConfirm=function(){confirmSheet({kind:'upd',title:'업데이트를 확인할까요?',body:'새 버전이 있으면 서재를 새 모습으로 바꿀 수 있어요.',action:'업데이트',cancel:'나중에',
   onOk:async()=>{if(window.AndroidTrial&&AndroidTrial.checkUpdate)AndroidTrial.checkUpdate();else toast('앱에서만 업데이트할 수 있어요')}})};
+let backArm=0;
 window.__trialBack=function(){
+  const z=document.getElementById('imgZoom');if(z&&z.classList.contains('on')){z.classList.remove('on');return true}
+  if(selMode){setSel(false);return true}
+  if(!B&&$('q').value){$('q').value='';refreshLib();return true}
   const sheet=$('sheet');
   if(sheet&&!sheet.classList.contains('hide')){closeSheet();return true}
   if(menuOn){hideMenu();return true}
   if(!B&&seriesPage){seriesPage=null;refreshLib();return true}
   if(B||opening){closeBook();return true}
+  if(Date.now()-backArm>2000){backArm=Date.now();toast('한 번 더 누르면 나가요');return true}
   return false;
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)trialBackup('hidden')});
@@ -1247,5 +1260,11 @@ z.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.p
 const end=e=>{pts.delete(e.pointerId);pinch=0;last=null};z.addEventListener("pointerup",end);z.addEventListener("pointercancel",end);
 let tap=0;z.addEventListener("click",e=>{if(e.target.id==="imgZoomClose")return;const n=Date.now();if(n-tap<300){sc=sc>1?1:2.5;if(sc===1)tx=ty=0;draw()}tap=n});
 document.getElementById("updBtn")?.addEventListener("click",()=>{if(window.__updConfirm)window.__updConfirm();else if(window.AndroidTrial&&AndroidTrial.checkUpdate)AndroidTrial.checkUpdate();else alert("앱에서만 업데이트할 수 있어요")});})();
+</script><script>
+(()=>{let drag=null;
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]');if(!h)return;e.preventDefault();drag={li:h.closest('li'),key:h.dataset.drag};drag.li.classList.add('dragging')});
+document.addEventListener('pointermove',e=>{if(!drag)return;const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('#books li');if(el&&el!==drag.li){const r=el.getBoundingClientRect();el.parentNode.insertBefore(drag.li,e.clientY<r.top+r.height/2?el:el.nextSibling)}});
+document.addEventListener('pointerup',()=>{if(!drag)return;drag.li.classList.remove('dragging');const ord=[...document.querySelectorAll('#books [data-drag]')].map(x=>x.dataset.drag);try{localStorage.setItem('libOrder',JSON.stringify(ord))}catch(_){}const so=document.getElementById('sort');if(so)so.value='manual';drag=null});
+})();
 </script></body>
 </html>
