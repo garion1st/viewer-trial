@@ -148,6 +148,12 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
 .book.dragging{opacity:.55;outline:2px dashed #e8762b}
 body.moveMode .dragH{display:block}.book .more{display:none}
 #botnav{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;background:rgba(22,24,29,.97);border-top:1px solid #343a45;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}#botnav button{flex:1;border:0;background:none;color:#9aa3af;font-size:13px}#botnav button.on{color:#e8762b;font-weight:700}
+#home,#my{display:none;padding:18px 16px 96px}
+body.tab-home #home{display:block}body.tab-my #my{display:block}
+body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,body.tab-home #books,body.tab-home #greet,body.tab-home #seriesHead,body.tab-my #lib>header,body.tab-my #lib .tools,body.tab-my #lib .legend,body.tab-my #books,body.tab-my #greet,body.tab-my #seriesHead{display:none!important}
+#homeAnim{width:100%;border-radius:18px;animation:homeFloat 3.2s ease-in-out infinite}
+@keyframes homeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#my button{display:block;width:100%;margin:10px 0;text-align:left}
 </style>
 </head>
 <body>
@@ -164,9 +170,11 @@ body.moveMode .dragH{display:block}.book .more{display:none}
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
-  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.3.0 <button id="updBtn">업데이트 확인</button></p>
+  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.4.0 <button id="updBtn">업데이트 확인</button></p>
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
-<nav id="botnav"><button data-nav="all" class="on">서재</button><button data-nav="reading">읽는 중</button><button data-nav="done">다 읽음</button><button data-nav="set">설정</button></nav></section>
+<div id="home"><h1>귤이의 책방</h1><img id="homeAnim" src="assets/greet/winter-01.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
+<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer"></p></div>
+<nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="my">마이</button></nav></section>
 
 <section id="reader" class="hide">
   <div id="stage"><div id="flow"></div></div>
@@ -1271,5 +1279,15 @@ document.addEventListener('pointerup',()=>{if(!drag)return;drag.li.classList.rem
 </script><script>
 document.getElementById('moveBtn').onclick=e=>{document.body.classList.toggle('moveMode');e.target.textContent=document.body.classList.contains('moveMode')?'완료':'순서'};
 document.getElementById('botnav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;if(b.dataset.nav==='set'){document.getElementById('libSetBtn').click();return}window.__libFilter=b.dataset.nav;document.querySelectorAll('#botnav button').forEach(x=>x.classList.toggle('on',x===b));window.__refreshLib&&window.__refreshLib()});
+</script><script>
+(()=>{const nav=document.getElementById('botnav');
+nav.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.body.className=document.body.className.replace(/tab-\w+/g,'').trim();if(b.dataset.tab!=='shelf')document.body.classList.add('tab-'+b.dataset.tab);nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+document.getElementById('myImport').onclick=()=>document.getElementById('importBtn').click();
+document.getElementById('mySet').onclick=()=>document.getElementById('libSetBtn').click();
+document.getElementById('myUpd').onclick=()=>document.getElementById('updBtn').click();
+document.getElementById('myVer').textContent=document.getElementById('ver').textContent.replace('업데이트 확인','').trim();
+const frames=[1,2,3,4].map(n=>'assets/greet/winter-'+String(n).padStart(2,'0')+'.webp');let fi=0;
+setInterval(()=>{if(document.body.classList.contains('tab-home')&&!document.hidden){fi=(fi+1)%frames.length;document.getElementById('homeAnim').src=frames[fi]}},900);
+})();
 </script></body>
 </html>
