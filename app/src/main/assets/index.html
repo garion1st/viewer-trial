@@ -174,7 +174,7 @@ body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,b
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
-  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.6.0 <button id="updBtn">업데이트 확인</button></p>
+  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.6.1 <button id="updBtn">업데이트 확인</button></p>
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
 <div id="home"><h1>귤이의 책방</h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
 <div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer"></p></div>
@@ -971,10 +971,10 @@ function endPtr(e){
     return}
   if(T.on){if(B?.kind==='flow')ttsTapAt(e.clientX,e.clientY);return} // 읽어주기 중: 누른 문장부터 읽음, 쪽 넘김 없음 (v1.4.1)
   const lk=linkAt(e.clientX,e.clientY);if(lk){jump(lk.c,lk.o);if(B)B.viaLink=true;return}
+  const x=e.clientX,w=$('reader').clientWidth;
+  if(x<w/3){prev();return}if(x>w*2/3){next();return}
   const now=Date.now();
-  if(now-(window.__lastTap||0)<320){clearTimeout(window.__tapT);window.__lastTap=0;toggleMenu(true);return}
-  window.__lastTap=now;const x=e.clientX,w=$('reader').clientWidth;
-  window.__tapT=setTimeout(()=>{if(x<w/3)prev();else if(x>w*2/3)next()},330);
+  if(now-(window.__lastTap||0)<350){window.__lastTap=0;toggleMenu(true)}else window.__lastTap=now;
 }
 $('reader').addEventListener('pointerup',endPtr);$('reader').addEventListener('pointercancel',e=>{pts.delete(e.pointerId);g0=null;pinch=null;clearTimeout(lpT)});
 $('reader').addEventListener('contextmenu',e=>e.preventDefault());
