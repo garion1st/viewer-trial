@@ -148,15 +148,15 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
 .book.dragging{opacity:.55;outline:2px dashed #e8762b}
 body.moveMode .dragH{display:block}.book .more{display:none}
 #botnav{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;background:rgba(22,24,29,.97);border-top:1px solid #343a45;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}#botnav button{flex:1;border:0;background:none;color:#9aa3af;font-size:13px}#botnav button.on{color:#e8762b;font-weight:700}
-#home,#my{display:none;padding:18px 16px 96px}
-body.tab-home #home{display:block}body.tab-my #my{display:block}
-body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,body.tab-home #books,body.tab-home #greet,body.tab-home #seriesHead,body.tab-my #lib>header,body.tab-my #lib .tools,body.tab-my #lib .legend,body.tab-my #books,body.tab-my #greet,body.tab-my #seriesHead{display:none!important}
+#home,#my,#attendPage{display:none;padding:18px 16px 96px}
+body.tab-home #home{display:block}body.tab-my #my{display:block}body.tab-attend #attendPage{display:block}
+body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,body.tab-home #books,body.tab-home #greet,body.tab-home #seriesHead,body.tab-my #lib>header,body.tab-my #lib .tools,body.tab-my #lib .legend,body.tab-my #books,body.tab-my #greet,body.tab-my #seriesHead,body.tab-attend #lib>header,body.tab-attend #lib .tools,body.tab-attend #lib .legend,body.tab-attend #books,body.tab-attend #greet,body.tab-attend #seriesHead{display:none!important}
 #homeAnim{width:100%;border-radius:18px;transition:opacity .6s}
 @keyframes homeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 #my button{display:block;width:100%;margin:10px 0;text-align:left}
 #attend{margin:14px 0}#attend .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 #attend .d{aspect-ratio:1;border:1px solid #343a45;border-radius:8px;position:relative;font-size:11px;padding:2px;color:#9aa3af}
-#attend .d img{position:absolute;inset:18%;width:64%;height:64%;object-fit:contain}
+#attend .d img{position:absolute;inset:2%;width:96%;height:96%;object-fit:contain}
 #attend .hd{display:flex;align-items:center;gap:8px}#attend .hd h2{flex:1;font-size:16px}
 </style>
 </head>
@@ -174,11 +174,11 @@ body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,b
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
-  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.5.1 <button id="updBtn">업데이트 확인</button></p>
+  <p class="legend" id="ver" style="margin-top:4px">귤이의 책방 v2.6.0 <button id="updBtn">업데이트 확인</button></p>
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
 <div id="home"><h1>귤이의 책방</h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
-<div id="my"><h1>마이</h1><div id="attend"></div><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer"></p></div>
-<nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="my">마이</button></nav></section>
+<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer"></p></div>
+<div id="attendPage"><h1>출석부</h1><div id="attend"></div></div><nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="attend">출석</button><button data-tab="my">마이</button></nav></section>
 
 <section id="reader" class="hide">
   <div id="stage"><div id="flow"></div></div>
@@ -188,7 +188,7 @@ body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,b
   <div id="ttsbar" class="hide"><button id="ttsGo">▶ 계속</button><button id="ttsStop">■ 끄기</button><button id="ttsMenu">메뉴</button></div>
   <button id="ttsPill" class="hide" aria-label="읽어주기 일시정지">⏸</button>
   <div id="shade" class="hide"></div>
-  <div class="menu hide" id="mtop"><button id="backBtn" aria-label="서재로">←</button><span class="ttl" id="rTitle"></span><button id="bmBtn">책갈피</button></div>
+  <div class="menu hide" id="mtop"><button id="backBtn" aria-label="서재로">←</button><span class="ttl" id="rTitle"></span><button id="bmBtn">책갈피</button><img src="assets/stamp0.webp" alt="귤이" style="width:44px;height:44px;object-fit:cover;border-radius:10px"></div>
   <div class="menu hide" id="mbot">
     <div class="row"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="진행률"><button id="pgbtn">-</button></div>
     <div class="row" style="justify-content:space-between;flex-wrap:wrap"><button id="tocBtn">목차</button><button id="bmListBtn">책갈피 목록</button><button id="findBtn">검색</button><button id="setBtn">보기 설정</button><button id="fsBtn">전체화면</button><button id="ttsBtn">읽어주기</button></div>
@@ -725,7 +725,7 @@ async function openBook(id,ready){ // ready = 먼저 기다릴 것(시작할 때
   if(ready){show('');armBackWatch();await ready;if(late())return}
   const meta=await get('meta',id),buf=await get('files',id);if(late())return;
   if(!meta||!buf){LS.set('reading',null);disarmBackWatch();toLib();toast('파일을 찾지 못했어요');return}
-  show(meta.name);
+  show(meta.name);if(wantFS&&!document.fullscreenElement)goFS();
   try{
     if(meta.type==='pdf'){if(!await pdfOpen(meta,buf,late))return}
     else{
@@ -971,7 +971,10 @@ function endPtr(e){
     return}
   if(T.on){if(B?.kind==='flow')ttsTapAt(e.clientX,e.clientY);return} // 읽어주기 중: 누른 문장부터 읽음, 쪽 넘김 없음 (v1.4.1)
   const lk=linkAt(e.clientX,e.clientY);if(lk){jump(lk.c,lk.o);if(B)B.viaLink=true;return}
-  const w=$('reader').clientWidth;if(e.clientX<w/3)prev();else if(e.clientX>w*2/3)next();else toggleMenu(true);
+  const now=Date.now();
+  if(now-(window.__lastTap||0)<320){clearTimeout(window.__tapT);window.__lastTap=0;toggleMenu(true);return}
+  window.__lastTap=now;const x=e.clientX,w=$('reader').clientWidth;
+  window.__tapT=setTimeout(()=>{if(x<w/3)prev();else if(x>w*2/3)next()},330);
 }
 $('reader').addEventListener('pointerup',endPtr);$('reader').addEventListener('pointercancel',e=>{pts.delete(e.pointerId);g0=null;pinch=null;clearTimeout(lpT)});
 $('reader').addEventListener('contextmenu',e=>e.preventDefault());
@@ -1100,7 +1103,7 @@ function hideMenu(){toggleMenu(false)}
 $('shade').addEventListener('click',()=>{if(Date.now()-menuAt>450)hideMenu()}); // 탭으로 연 직후 따라오는 click은 무시
 $('backBtn').onclick=closeBook;
 $('seek').addEventListener('change',e=>gotoFrac(e.target.value/1000));
-let wantFS=LS.get('fs',false);
+let wantFS=LS.get('fs',true);
 function goFS(){try{document.documentElement.requestFullscreen().catch(()=>toast('전체화면을 쓸 수 없어요'))}catch(e){toast('전체화면을 쓸 수 없어요')}}
 function fsLabel(){$('fsBtn').textContent=document.fullscreenElement?'전체화면 끄기':'전체화면'}
 let fsOurExit=false;
