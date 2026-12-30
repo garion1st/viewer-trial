@@ -68,9 +68,9 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
 #books{grid-template-columns:repeat(3,1fr);gap:16px 10px}
 .book{flex-direction:column;background:transparent;border:0;border-radius:0;overflow:visible;position:relative}
 .book.ing{margin-left:0}
-.coverWrap{display:block;position:relative;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:#e9dcc4;border:3px solid var(--frame,#e3d3b8);box-shadow:0 3px 10px rgba(90,55,20,.20)}
+.coverWrap{display:block;position:relative;width:100%;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:#22262e;border:0;box-shadow:none}
 .coverWrap img{width:100%;height:100%;object-fit:cover;display:block}
-.book.grp .coverWrap{box-shadow:4px -4px 0 #e7d6ba,8px -8px 0 #dcc7a4,0 3px 10px rgba(90,55,20,.20)}
+.book.grp .coverWrap{box-shadow:none}
 .book .spine{position:absolute;left:0;top:0;bottom:0;width:5px;z-index:2}
 .badge{white-space:nowrap;position:absolute;right:6px;top:6px;z-index:3;background:#e8762b;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
 .coverPh{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;text-align:center;background:linear-gradient(160deg,#f3e2c2,#e0b98a);color:#6b4a26}
@@ -177,8 +177,8 @@ body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,b
   <p class="legend" id="syncst">백업: 연결 중…</p>
   
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
-<div id="home"><h1>귤이의 책방 <small style="font-size:13px;color:#9aa3af">v2.7.4</small></h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
-<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><label style="display:block;margin:14px 0 6px;color:#9aa3af">책장 열 수</label><select id="cols" aria-label="열 수"><option value="1">1열</option><option value="2">2열</option><option value="3">3열</option><option value="4">4열</option><option value="5">5열</option></select><p class="legend" id="myVer">귤이의 책방 v2.7.4</p><img src="assets/home/winter-3.webp" alt="귤이" style="width:100%;border-radius:18px;margin-top:18px;display:block"><div id="myStats" style="margin-top:18px;color:#9aa3af"></div></div>
+<div id="home"><h1>귤이의 책방 <small style="font-size:13px;color:#9aa3af">v2.7.5</small></h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
+<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer">귤이의 책방 v2.7.5</p><img src="assets/my.webp" alt="귤이" style="width:100%;height:calc(100dvh - 430px);object-fit:contain;border-radius:18px;margin-top:18px;display:block"><div id="myStats" style="margin-top:18px;color:#9aa3af"></div></div>
 <div id="attendPage"><h1>출석부</h1><div id="attend"></div></div><nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="attend">출석</button><button data-tab="my">마이</button></nav></section>
 
 <section id="reader" class="hide">
@@ -1170,6 +1170,7 @@ function setSheet(){
   <label>배경·글자색 (기본 묶음)</label>${opt('theme',THEMES,a=>`<span style="display:inline-block;padding:0 6px;border-radius:4px;margin-right:6px;background:${a[0]};color:${a[1]};border:1px solid #555">가</span>${a[2]}`)}
   <label>직접 고르기</label><div class="row" style="flex-wrap:wrap;gap:10px;align-items:center"><span>배경</span><input type="color" id="cBg" value="${S.bg||(THEMES[S.theme]||THEMES[1])[0]}" style="width:56px;height:44px;padding:0;border:1px solid var(--line);border-radius:8px;background:none"><span>글자</span><input type="color" id="cFg" value="${S.fg||(THEMES[S.theme]||THEMES[1])[1]}" style="width:56px;height:44px;padding:0;border:1px solid var(--line);border-radius:8px;background:none">${S.bg||S.fg?'<button data-cres="1">직접 고른 색 지우기</button>':''}</div>
   <p style="margin:4px 0 0;color:var(--sub);font-size:13px">기본 묶음을 누르면 직접 고른 색은 지워져요. 지금: <span style="padding:0 8px;border-radius:4px;background:${S.bg||(THEMES[S.theme]||THEMES[1])[0]};color:${S.fg||(THEMES[S.theme]||THEMES[1])[1]}">가나다 Aa 123</span></p>
+  <label>책장 열 수</label><div class="opts">${[1,2,3,4,5].map(n=>`<button data-cols="${n}" class="${(localStorage.getItem('libCols')||'3')==n?'on':''}">${n}열</button>`).join('')}</div>
   <label>정렬</label><div class="opts"><button data-al="justify" class="${S.align==='justify'?'on':''}">양쪽 정렬</button><button data-al="left" class="${S.align==='left'?'on':''}">왼쪽 정렬</button></div>
   <label>글자 크기</label>${rng('size',12,36,1,'px')}
   <label>줄 간격</label>${rng('lh',1.2,2.6,0.1,'')}
@@ -1312,8 +1313,7 @@ document.getElementById('attend').innerHTML=h+'</div>'+big;
 document.getElementById('attPrev').onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};
 document.getElementById('attNext').onclick=()=>{const n=new Date();n.setDate(1);if(cur<n){cur.setMonth(cur.getMonth()+1);render()}};}
 render();setInterval(render,60000);
-const cols=document.getElementById('cols');const applyCols=()=>{document.getElementById('books').style.gridTemplateColumns=`repeat(${cols.value},1fr)`;try{localStorage.setItem('libCols',cols.value)}catch(_){}};
-try{cols.value=localStorage.getItem('libCols')||'3'}catch(_){cols.value='3'}applyCols();cols.onchange=applyCols;
+window.__applyCols=()=>{const v=localStorage.getItem('libCols')||'3';document.getElementById('books').style.gridTemplateColumns=`repeat(${v},1fr)`};window.__applyCols();document.addEventListener('click',e=>{const b=e.target.closest('[data-cols]');if(!b)return;localStorage.setItem('libCols',b.dataset.cols);window.__applyCols();document.querySelectorAll('[data-cols]').forEach(x=>x.classList.toggle('on',x===b))});
 })();
 </script></body>
 </html>
