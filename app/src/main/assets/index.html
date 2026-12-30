@@ -72,7 +72,7 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
 .coverWrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .book.grp .coverWrap{box-shadow:none}
 .book .spine{position:absolute;left:0;top:0;bottom:0;width:5px;z-index:2}
-.badge{white-space:nowrap;position:absolute;right:6px;top:6px;z-index:3;background:#e8762b;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
+.badge{white-space:nowrap;position:absolute;right:6px;top:6px;z-index:3;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
 .coverPh{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;text-align:center;background:linear-gradient(160deg,#f3e2c2,#e0b98a);color:#6b4a26}
 .coverPh b{font-size:15px;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .coverPh span{font-size:11px;font-weight:700;letter-spacing:.08em}
@@ -166,7 +166,7 @@ html.light{--bg:#FAF3E8;--surface:#FFFDF9;--elev:#FFFBF5;--hair:#EADCCB;--ink:#3
 body,#lib{background:var(--bg)!important;color:var(--ink)!important}
 #lib button,#lib input,#lib select{background:var(--surface)!important;border:0!important;color:var(--ink)!important;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 #lib .book .t{color:var(--ink)!important}#lib .book .m,#lib .legend{color:var(--sub)!important}
-#botnav{left:16px!important;right:16px!important;bottom:12px!important;border-radius:999px;background:var(--elev)!important;border:1px solid var(--hair)!important;box-shadow:0 12px 28px rgba(0,0,0,.4)!important;padding:8px!important}
+#botnav{left:0!important;right:0!important;bottom:0!important;border-radius:0;background:var(--elev)!important;border:1px solid var(--hair)!important;box-shadow:0 12px 28px rgba(0,0,0,.4)!important;padding:8px!important}
 #botnav button{border-radius:999px;color:var(--muted)!important}
 #botnav button.on{background:var(--soft)!important;color:var(--accent)!important}
 .badgeLine{background:var(--accent)!important}
@@ -175,7 +175,7 @@ body,#lib{background:var(--bg)!important;color:var(--ink)!important}
 </style>
 </head>
 <body>
-<button id="themeBtn">☀/☾</button><section id="lib">
+<section id="lib">
   <header id="hNorm"><h1>내 서재</h1><button id="moveBtn">순서</button><button id="selBtn">선택</button></header>
   <header id="hSel" class="hide"><h1 id="selCount">0권 선택</h1><button id="selAll">전체 선택</button><button id="selCancel">취소</button></header>
   <input type="file" id="file" class="hide" multiple accept=".txt,.epub,.pdf,text/plain,application/epub+zip,application/pdf">
@@ -190,8 +190,8 @@ body,#lib{background:var(--bg)!important;color:var(--ink)!important}
   <p class="legend" id="syncst">백업: 연결 중…</p>
   
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
-<div id="home"><h1>귤이의 책방 <small style="font-size:13px;color:#9aa3af">v3.0.0</small></h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
-<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer">귤이의 책방 v3.0.0</p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 390px);object-fit:cover;display:block"></div>
+<div id="home"><h1>귤이의 책방 <small style="font-size:13px;color:#9aa3af">v3.0.1</small></h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
+<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><button id="themeBtn">웜 다크 / 크림 라이트</button><p class="legend" id="myVer">귤이의 책방 v3.0.1</p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 390px);object-fit:cover;display:block"></div>
 <div id="attendPage"><h1>출석부</h1><div id="attend"></div></div><nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="attend">출석</button><button data-tab="my">마이</button></nav></section>
 
 <section id="reader" class="hide">
@@ -412,10 +412,10 @@ function txtCover(m){
 function coverHTML(m,badge,st){
   let inner,frame='';
   if(m.type==='txt'){const tc=txtCover(m);frame=` style="--frame:${tc.frame}"`;
-    inner=`<img src="assets/txt/txt-${tc.variant+1}.webp" alt="" loading="lazy"><span class="txtBand">TXT</span>`}
+    inner=`<img src="assets/txt/txt-${tc.variant+1}.webp" alt="" loading="lazy">`}
   else{const u=thumbCache.get(m.id);
     inner=u?`<img src="${u}" alt="" loading="lazy">`:`<span class="coverPh"><b>${esc(m.name)}</b><span>${m.type.toUpperCase()}</span></span>`}
-  return `<span class="coverWrap"${frame}><span class="spine" style="background:${st==='s-recent'?'var(--red)':st==='s-reading'?'var(--green)':st==='s-done'?'var(--blue)':'transparent'}"></span>${inner}</span>${badge?`<span class="badgeLine">${esc(badge)}</span>`:''}`;
+  return `<span class="coverWrap"${frame}><span class="spine" style="background:${st==='s-recent'?'var(--red)':st==='s-reading'?'var(--green)':st==='s-done'?'var(--blue)':'transparent'}"></span>${inner}${badge?`<span class="badge">${esc(badge)}</span>`:''}</span>`;
 }
 async function downscale(blob,w=240){
   let bmp=null,url=null;
