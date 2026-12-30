@@ -173,6 +173,7 @@ body,#lib{background:var(--bg)!important;color:var(--ink)!important}
 #home h1,#my h1,#attendPage h1{font-family:serif}
 #themeBtn{border:0;border-radius:999px;background:var(--surface);color:var(--accent);padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .sheet{background:var(--elev)!important;color:var(--ink)!important}.sheet button{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--hair)!important}.sheet button.on{border-color:var(--accent)!important;color:var(--accent)!important}input[type=range]{accent-color:var(--accent)}
+#books .book{background:transparent!important;box-shadow:none!important;padding:0!important}.coverWrap{border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.3)}#botnav button{background:transparent!important;box-shadow:none!important}#botnav button.on{background:var(--soft)!important}
 </style>
 </head>
 <body>
@@ -191,8 +192,8 @@ body,#lib{background:var(--bg)!important;color:var(--ink)!important}
   <p class="legend" id="syncst">백업: 연결 중…</p>
   
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
-<div id="home"><h1>귤이의 책방 <small style="font-size:13px;color:#9aa3af">v3.0.6</small></h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
-<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer">귤이의 책방 v3.0.6</p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 390px);object-fit:cover;display:block"></div>
+<div id="home"><h1>귤이의 책방 <small style="font-size:13px;color:#9aa3af">v3.0.7</small></h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
+<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer">귤이의 책방 v3.0.7</p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 390px);object-fit:cover;display:block"></div>
 <div id="attendPage"><h1>출석부</h1><div id="attend"></div></div><nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="attend">출석</button><button data-tab="my">마이</button></nav></section>
 
 <section id="reader" class="hide">
