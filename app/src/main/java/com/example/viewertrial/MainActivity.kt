@@ -1,6 +1,7 @@
 package com.example.viewertrial
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -214,7 +215,9 @@ class MainActivity : Activity() {
                         }
                         return@Thread
                     }
-                    if (!silent) runOnUiThread { toast("새 버전을 내려받는 중이에요") }
+                    val proceed = java.util.concurrent.CountDownLatch(1); var ok = false
+                    runOnUiThread { AlertDialog.Builder(this@MainActivity).setTitle("새 버전이 있어요").setMessage("v${o.optString("versionName")}를 내려받을까요?").setPositiveButton("내려받기") { _, _ -> ok = true; proceed.countDown() }.setNegativeButton("나중에") { _, _ -> proceed.countDown() }.setOnCancelListener { proceed.countDown() }.show() }
+                    proceed.await(); if (!ok) return@Thread
                     val dir = File(cacheDir, "updates").apply { mkdirs() }
                     val part = File(dir, "viewer.apk.part"); val apk = File(dir, "viewer.apk")
                     val dl = URL(o.getString("apkUrl")).openConnection() as HttpURLConnection
