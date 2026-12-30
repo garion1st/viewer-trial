@@ -195,6 +195,8 @@ class MainActivity : Activity() {
 
     inner class Bridge {
         @JavascriptInterface
+        fun setSystemBars(hex: String, lightIcons: Boolean) { runOnUiThread { try { val c = android.graphics.Color.parseColor(hex); window.statusBarColor = c; window.navigationBarColor = c } catch (_: Exception) {} } }
+        @JavascriptInterface
         fun checkUpdate() = checkUpdate(false)
 
         fun checkUpdate(silent: Boolean) {

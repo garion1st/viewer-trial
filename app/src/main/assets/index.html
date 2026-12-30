@@ -160,10 +160,22 @@ body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,b
 #attend .hd{display:flex;align-items:center;gap:8px}#attend .hd h2{flex:1;font-size:16px}
 .badgeLine{display:inline-block;margin-top:6px;background:#e8762b;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
 #lib button{border-radius:14px}#books .book{background:rgba(255,255,255,.02);border-radius:14px;padding:6px}
+
+:root{--bg:#1C1612;--surface:#29211B;--elev:#322820;--hair:#3D3127;--ink:#F6ECE2;--sub:#B8A594;--muted:#8C7A6B;--accent:#E8823A;--soft:#3D2B1E}
+html.light{--bg:#FAF3E8;--surface:#FFFDF9;--elev:#FFFBF5;--hair:#EADCCB;--ink:#38271A;--sub:#7D6653;--muted:#A48D79;--accent:#E57025;--soft:#FCE8D8}
+body,#lib{background:var(--bg)!important;color:var(--ink)!important}
+#lib button,#lib input,#lib select{background:var(--surface)!important;border:0!important;color:var(--ink)!important;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#lib .book .t{color:var(--ink)!important}#lib .book .m,#lib .legend{color:var(--sub)!important}
+#botnav{left:16px!important;right:16px!important;bottom:12px!important;border-radius:999px;background:var(--elev)!important;border:1px solid var(--hair)!important;box-shadow:0 12px 28px rgba(0,0,0,.4)!important;padding:8px!important}
+#botnav button{border-radius:999px;color:var(--muted)!important}
+#botnav button.on{background:var(--soft)!important;color:var(--accent)!important}
+.badgeLine{background:var(--accent)!important}
+#home h1,#my h1,#attendPage h1{font-family:serif}
+#themeBtn{position:fixed;right:16px;top:14px;z-index:8;border:0;border-radius:999px;background:var(--surface);color:var(--accent);padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 </style>
 </head>
 <body>
-<section id="lib">
+<button id="themeBtn">☀/☾</button><section id="lib">
   <header id="hNorm"><h1>내 서재</h1><button id="moveBtn">순서</button><button id="selBtn">선택</button></header>
   <header id="hSel" class="hide"><h1 id="selCount">0권 선택</h1><button id="selAll">전체 선택</button><button id="selCancel">취소</button></header>
   <input type="file" id="file" class="hide" multiple accept=".txt,.epub,.pdf,text/plain,application/epub+zip,application/pdf">
@@ -178,8 +190,8 @@ body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,b
   <p class="legend" id="syncst">백업: 연결 중…</p>
   
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
-<div id="home"><h1>귤이의 책방 <small style="font-size:13px;color:#9aa3af">v2.8.0</small></h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
-<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer">귤이의 책방 v2.8.0</p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 390px);object-fit:cover;display:block"></div>
+<div id="home"><h1>귤이의 책방 <small style="font-size:13px;color:#9aa3af">v3.0.0</small></h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
+<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer">귤이의 책방 v3.0.0</p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 390px);object-fit:cover;display:block"></div>
 <div id="attendPage"><h1>출석부</h1><div id="attend"></div></div><nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="attend">출석</button><button data-tab="my">마이</button></nav></section>
 
 <section id="reader" class="hide">
@@ -1315,5 +1327,5 @@ document.getElementById('attNext').onclick=()=>{const n=new Date();n.setDate(1);
 render();setInterval(render,60000);
 window.__applyCols=()=>{const v=localStorage.getItem('libCols')||'3';document.getElementById('books').style.gridTemplateColumns=`repeat(${v},1fr)`};window.__applyCols();document.addEventListener('click',e=>{const b=e.target.closest('[data-cols]');if(!b)return;localStorage.setItem('libCols',b.dataset.cols);window.__applyCols();document.querySelectorAll('[data-cols]').forEach(x=>x.classList.toggle('on',x===b))});
 })();
-</script></body>
+</script><script>(()=>{const apply=t=>{document.documentElement.classList.toggle('light',t==='light');localStorage.setItem('appTheme',t);if(window.AndroidTrial&&AndroidTrial.setSystemBars)AndroidTrial.setSystemBars(t==='light'?'#FAF3E8':'#1C1612',t==='light')};apply(localStorage.getItem('appTheme')||'dark');document.getElementById('themeBtn').onclick=()=>apply(document.documentElement.classList.contains('light')?'dark':'light')})();</script></body>
 </html>
