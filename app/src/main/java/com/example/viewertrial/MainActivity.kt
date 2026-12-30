@@ -216,7 +216,7 @@ class MainActivity : Activity() {
                         return@Thread
                     }
                     val proceed = java.util.concurrent.CountDownLatch(1); var ok = false
-                    runOnUiThread { AlertDialog.Builder(this@MainActivity).setTitle("새 버전이 있어요").setMessage("v${o.optString("versionName")}를 내려받을까요?").setPositiveButton("내려받기") { _, _ -> ok = true; proceed.countDown() }.setNegativeButton("나중에") { _, _ -> proceed.countDown() }.setOnCancelListener { proceed.countDown() }.show() }
+                    runOnUiThread { AlertDialog.Builder(this@MainActivity).setTitle("귤이가 물어봐요").setMessage("새 버전 v${o.optString("versionName")}가 왔어. 업데이트 할까?").apply { try { val iv = android.widget.ImageView(this@MainActivity); iv.setImageBitmap(android.graphics.BitmapFactory.decodeStream(assets.open("stamp0.webp"))); iv.adjustViewBounds = true; setView(iv) } catch (_: Exception) {} }.setPositiveButton("내려받기") { _, _ -> ok = true; proceed.countDown() }.setNegativeButton("나중에") { _, _ -> proceed.countDown() }.setOnCancelListener { proceed.countDown() }.show() }
                     proceed.await(); if (!ok) return@Thread
                     val dir = File(cacheDir, "updates").apply { mkdirs() }
                     val part = File(dir, "viewer.apk.part"); val apk = File(dir, "viewer.apk")
