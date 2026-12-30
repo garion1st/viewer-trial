@@ -174,6 +174,7 @@ body,#lib{background:var(--bg)!important;color:var(--ink)!important}
 #themeBtn{border:0;border-radius:999px;background:var(--surface);color:var(--accent);padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .sheet{background:var(--elev)!important;color:var(--ink)!important}.sheet button{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--hair)!important}.sheet button.on{border-color:var(--accent)!important;color:var(--accent)!important}input[type=range]{accent-color:var(--accent)}
 #books .book{background:transparent!important;box-shadow:none!important;padding:0!important}.coverWrap{border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.3)}#botnav button{background:transparent!important;box-shadow:none!important}#botnav button.on{background:var(--soft)!important}
+.sheet label{display:block;margin:20px 0 8px;font-size:12px;color:var(--muted)}.sheet .opts{display:flex;flex-wrap:wrap;gap:8px}.sheet button{min-height:44px;border-radius:12px;padding:10px 14px}
 </style>
 </head>
 <body>
@@ -192,8 +193,8 @@ body,#lib{background:var(--bg)!important;color:var(--ink)!important}
   <p class="legend" id="syncst">백업: 연결 중…</p>
   
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
-<div id="home"><h1>귤이의 책방 <small style="font-size:13px;color:#9aa3af">v3.0.7</small></h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
-<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer">귤이의 책방 v3.0.7</p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 390px);object-fit:cover;display:block"></div>
+<div id="home"><h1>귤이의 책방 <small style="font-size:13px;color:#9aa3af">v3.0.9</small></h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
+<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer">귤이의 책방 v3.0.9</p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 390px);object-fit:cover;display:block"></div>
 <div id="attendPage"><h1>출석부</h1><div id="attend"></div></div><nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="attend">출석</button><button data-tab="my">마이</button></nav></section>
 
 <section id="reader" class="hide">
@@ -1000,8 +1001,7 @@ $('reader').addEventListener('wheel',e=>{if(!B||B.kind==='pdf'&&B.zoom.s>1)retur
 
 /* ---------- 읽어주기 (TTS, v1.4.0) ----------
    브라우저 내장 음성(speechSynthesis). 한 문장씩 읽고, 읽는 문장에 밑색, 그 문장이 있는 쪽으로 넘김.
-   문장부호: 따옴표·물결·꾸밈 기호는 지우고 읽음, ?·!는 남겨 음성 엔진이 억양으로 처리, 말줄임표는 점 하나당 쉼(150ms), 줄표는 짧게 쉼.
-   가나(ひらがな·カタカナ)가 든 문장은 일본어 음성. 그림은 글자가 없어 건너뜀. PDF는 글자 정보가 있는 쪽만. */
+   문장부호: 따옴표·물결·꾸밈 기호는 지우고 읽음, ?·!는 남겨 음성 엔진이 억양으로 처리, 말줄임표는 점 하나당 쉼(150ms), 줄표는 짧게 쉼. */
 const T={on:false,paused:false,need:false,list:[],i:0,c:-1,gen:0,timer:0,empty:0,stopAt:0,cw:null};
 const hasTTS='speechSynthesis' in window;
 let voices=[];function loadVoices(){try{voices=speechSynthesis.getVoices()||[]}catch(e){voices=[]}}
@@ -1178,23 +1178,12 @@ function setSheet(){
   openSheet(`<h2>보기 설정<button data-close>닫기</button></h2>
   <label>독서 프리셋</label><div class="opts">${PRESETS.map(p=>`<button data-pre="${p.id}" class="${presetOn(p)?'on':''}"><span style="display:inline-block;padding:0 6px;border-radius:4px;margin-right:6px;background:${p.bg};color:${p.fg};border:1px solid #555">가</span>${p.name}</button>`).join('')}</div>
   <p style="margin:4px 0 0;color:var(--sub);font-size:13px">배경·글자색·Pretendard·굵기(주간 500·야간 700)·줄 간격 1.7·왼쪽 정렬을 한 번에 바꿔요. 글자 크기·여백은 그대로 둬요.</p>
-  <label>글꼴</label><div class="opts">${FONT_ORDER.map(i=>{const a=FONTS[i];const lab=i===7?(userFontName?'내 폰트: '+esc(userFontName):'내 폰트 (없음)'):a[1];return `<button data-k="font" data-v="${i}" class="${S.font===i?'on':''}"${i===7&&!userFontName?' disabled':''}><span style="font-family:${a[0].replace(/"/g,"'")};font-weight:${S.wt}">${lab}</span></button>`}).join('')}</div>
-  <div class="row" style="margin-top:8px"><button data-ufadd="1">내 폰트 파일 넣기 (TTF·OTF)</button>${userFontName?'<button data-ufdel="1">내 폰트 지우기</button>':''}</div>
-  <label>글자 굵기</label>${rng('wt',300,700,100,'')}
-  <p style="margin:4px 0 0;color:var(--sub);font-size:13px">굵기 단계는 글꼴 파일에 있는 만큼만 달라져요. Pretendard는 5단계 모두, 나눔바른고딕은 3단계쯤.</p>
-  <label>배경·글자색 (기본 묶음)</label>${opt('theme',THEMES,a=>`<span style="display:inline-block;padding:0 6px;border-radius:4px;margin-right:6px;background:${a[0]};color:${a[1]};border:1px solid #555">가</span>${a[2]}`)}
-  <label>직접 고르기</label><div class="row" style="flex-wrap:wrap;gap:10px;align-items:center"><span>배경</span><input type="color" id="cBg" value="${S.bg||(THEMES[S.theme]||THEMES[1])[0]}" style="width:56px;height:44px;padding:0;border:1px solid var(--line);border-radius:8px;background:none"><span>글자</span><input type="color" id="cFg" value="${S.fg||(THEMES[S.theme]||THEMES[1])[1]}" style="width:56px;height:44px;padding:0;border:1px solid var(--line);border-radius:8px;background:none">${S.bg||S.fg?'<button data-cres="1">직접 고른 색 지우기</button>':''}</div>
-  <p style="margin:4px 0 0;color:var(--sub);font-size:13px">기본 묶음을 누르면 직접 고른 색은 지워져요. 지금: <span style="padding:0 8px;border-radius:4px;background:${S.bg||(THEMES[S.theme]||THEMES[1])[0]};color:${S.fg||(THEMES[S.theme]||THEMES[1])[1]}">가나다 Aa 123</span></p>
   <label>주야 모드</label><div class="opts"><button id="themeBtn">웜 다크 / 크림 라이트</button></div><label>책장 열 수</label><div class="opts">${[1,2,3,4,5].map(n=>`<button data-cols="${n}" class="${(localStorage.getItem('libCols')||'3')==n?'on':''}">${n}열</button>`).join('')}</div>
-  <label>정렬</label><div class="opts"><button data-al="justify" class="${S.align==='justify'?'on':''}">양쪽 정렬</button><button data-al="left" class="${S.align==='left'?'on':''}">왼쪽 정렬</button></div>
+  <details><summary>글자 조정</summary><label>정렬</label><div class="opts"><button data-al="justify" class="${S.align==='justify'?'on':''}">양쪽 정렬</button><button data-al="left" class="${S.align==='left'?'on':''}">왼쪽 정렬</button></div>
   <label>글자 크기</label>${rng('size',12,36,1,'px')}
   <label>줄 간격</label>${rng('lh',1.2,2.6,0.1,'')}
   <label>좌우 여백</label>${rng('mx',0,60,4,'px')}
-  <label>위아래 여백</label>${rng('my',8,80,4,'px')}
-  <label>읽어주기 속도</label>${rng('ttsRate',1,2,0.1,'배')}
-  <label>한국어 음성</label>${voiceSel('vKo',/^ko([-_]|$)/i,S.ttsKo)}
-  <label>일본어 음성 (가나가 든 문장)</label>${voiceSel('vJa',/^ja([-_]|$)/i,S.ttsJa)}
-  <label>대사 높낮이</label><div class="opts"><button data-talk="1" class="${S.ttsTalk?'on':''}">따옴표 대사는 조금 높게</button><button data-talk="0" class="${S.ttsTalk?'':'on'}">모두 같게</button></div>`,e=>{
+  <label>위아래 여백</label>${rng('my',8,80,4,'px')}</details>`,e=>{
     const t=e.target.closest('button');if(!t)return;
     if(t.dataset.pre){const p=PRESETS.find(x=>x.id===t.dataset.pre);if(p){applyPreset(p);toast(p.name+' 적용')}}
     else if(t.dataset.al){S.align=t.dataset.al}
