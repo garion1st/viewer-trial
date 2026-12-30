@@ -224,7 +224,7 @@ class MainActivity : Activity() {
                     if (part.length() == 0L) throw IllegalStateException("받은 파일이 비어 있어요")
                     val sha = o.optString("sha256")
                     if (sha.isNotEmpty()) {
-                        val digest = MessageDigest.getInstance("SHA-256").digest(part.readBytes())
+                        val md = MessageDigest.getInstance("SHA-256"); part.inputStream().use { val buf = ByteArray(8192); while (true) { val n = it.read(buf); if (n < 0) break; md.update(buf, 0, n) } }; val digest = md.digest()
                             .joinToString("") { "%02x".format(it) }
                         if (!digest.equals(sha, true)) { part.delete(); throw IllegalStateException("파일 검증 실패") }
                     }

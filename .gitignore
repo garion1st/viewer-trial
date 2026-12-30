@@ -4,4 +4,4 @@ app/build/
 local.properties
 *.keystore
 *.jks
-*.b64
+*.keystore.b64
