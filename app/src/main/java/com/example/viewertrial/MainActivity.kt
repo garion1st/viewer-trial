@@ -76,10 +76,15 @@ class MainActivity : Activity() {
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "*/*"
-                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
-                        "application/epub+zip", "application/pdf", "text/plain",
-                        "font/ttf", "font/otf", "font/woff", "font/woff2",
-                        "application/octet-stream"))
+                    val accept = params.acceptTypes?.joinToString(",") ?: ""
+                    val types = if (accept.contains("json")) {
+                        arrayOf("application/json", "application/octet-stream", "text/plain")
+                    } else {
+                        arrayOf("application/epub+zip", "application/pdf", "text/plain",
+                            "font/ttf", "font/otf", "font/woff", "font/woff2",
+                            "application/octet-stream")
+                    }
+                    putExtra(Intent.EXTRA_MIME_TYPES, types)
                     putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                 }
                 return try {
@@ -290,42 +295,44 @@ class MainActivity : Activity() {
                 val docId = DocumentsContract.getTreeDocumentId(treeUri)
                 val dirUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
                 val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-                // 같은 날 옛 파일 확인: 기록이 더 많으면 덮지 않는다
-                var oldUri: Uri? = null
+                // 그날 파일( (1) 등 포함) 모두 찾기
+                val todayFiles = mutableListOf<Uri>()
                 val childrenUri0 = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
                 contentResolver.query(childrenUri0, arrayOf(
                     DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                     DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
                     while (cursor.moveToNext()) {
-                        if (cursor.getString(1) == "viewer-backup-$stamp.json") {
-                            oldUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0))
+                        val nm = cursor.getString(1) ?: continue
+                        if (nm.startsWith("viewer-backup-$stamp")) {
+                            todayFiles.add(DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0)))
                         }
                     }
                 }
-                if (oldUri != null) {
-                    val oldText = try {
-                        contentResolver.openInputStream(oldUri!!)?.bufferedReader()?.readText() ?: ""
-                    } catch (_: Exception) { "" }
-                    val oldCount = oldText.split("\"key\"").size - 1
-                    val newCount = json.split("\"key\"").size - 1
-                    if (oldCount > newCount) {
-                        runOnUiThread {
-                            toast("기존 백업 기록이 더 많아 덮지 않았어요. 되살리기를 확인해 주세요")
-                            webView.evaluateJavascript("window.__backupResult&&window.__backupResult(false,'기존 백업 기록이 더 많음')", null)
-                        }
-                        return@Thread
+                var oldCount = 0
+                for (u in todayFiles) {
+                    val t = try { contentResolver.openInputStream(u)?.bufferedReader()?.readText() ?: "" } catch (_: Exception) { "" }
+                    oldCount = maxOf(oldCount, t.split("\"key\"").size - 1)
+                }
+                val newCount = json.split("\"key\"").size - 1
+                if (oldCount > newCount) {
+                    runOnUiThread {
+                        toast("기존 백업 기록이 더 많아 덮지 않았어요. 되살리기를 확인해 주세요")
+                        webView.evaluateJavascript("window.__backupResult&&window.__backupResult(false,'기존 백업 기록이 더 많음')", null)
                     }
+                    return@Thread
                 }
                 val fileUri = DocumentsContract.createDocument(
                     contentResolver, dirUri, "application/json",
-                    "viewer-backup-$stamp.json")
+                    "viewer-backup-$stamp.tmp.json")
                     ?: throw IllegalStateException("파일을 만들지 못함")
                 contentResolver.openOutputStream(fileUri)?.use { out ->
                     out.write(json.toByteArray(Charsets.UTF_8))
                 } ?: throw IllegalStateException("파일을 열지 못함")
-                if (oldUri != null && oldUri != fileUri) {
-                    try { DocumentsContract.deleteDocument(contentResolver, oldUri!!) } catch (_: Exception) {}
+                // 다 쓴 뒤 그날 옛것을 지우고 임시 파일을 정식 이름으로
+                for (u in todayFiles) {
+                    try { DocumentsContract.deleteDocument(contentResolver, u) } catch (_: Exception) {}
                 }
+                try { DocumentsContract.renameDocument(contentResolver, fileUri, "viewer-backup-$stamp.json") } catch (_: Exception) {}
                 pruneBackups(treeUri, docId)
                 runOnUiThread { webView.evaluateJavascript("window.__backupResult&&window.__backupResult(true,'')", null) }
             } catch (e: Exception) {
@@ -339,23 +346,26 @@ class MainActivity : Activity() {
 
     private fun pruneBackups(treeUri: Uri, docId: String) {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
-        val files = mutableListOf<Pair<String, Uri>>()
+        val byDate = mutableMapOf<String, MutableList<Pair<String, Uri>>>()
         contentResolver.query(childrenUri, arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
             while (cursor.moveToNext()) {
                 val id = cursor.getString(0)
                 val name = cursor.getString(1) ?: continue
-                if (name.startsWith("viewer-backup-") && name.endsWith(".json")) {
-                    files.add(name to DocumentsContract.buildDocumentUriUsingTree(treeUri, id))
-                }
+                val m = Regex("^viewer-backup-(\\d{8}).*\\.json$").find(name) ?: continue
+                byDate.getOrPut(m.groupValues[1]) { mutableListOf() }
+                    .add(name to DocumentsContract.buildDocumentUriUsingTree(treeUri, id))
             }
         }
-        files.sortedByDescending { it.first }.drop(7).forEach { (_, uri) ->
-            try {
-                DocumentsContract.deleteDocument(contentResolver, uri)
-            } catch (e: Exception) {
-                // 지우기 실패는 백업 자체를 실패로 만들지 않는다
+        val dates = byDate.keys.sortedDescending()
+        for ((i, date) in dates.withIndex()) {
+            val files = byDate[date]!!.sortedBy { it.first }
+            // 하루에 하나(정식 이름 우선), 날짜는 7개까지
+            val keep = if (i < 7) files.firstOrNull { it.first == "viewer-backup-$date.json" } ?: files.first() else null
+            for (f in files) {
+                if (keep != null && f.second == keep.second) continue
+                try { DocumentsContract.deleteDocument(contentResolver, f.second) } catch (_: Exception) {}
             }
         }
     }

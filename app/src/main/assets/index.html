@@ -632,7 +632,7 @@ $('books').addEventListener('contextmenu',e=>e.preventDefault());
 async function importFiles(files){
   let restored=0,dup=0;const noTail=n=>n.trim().replace(/[\s_\-]+\d{8}[_\-]?\d{4,6}$/,'').trim();
   const have=new Set((await allMeta()).map(m=>noTail(m.name)+'|'+m.size+'|'+m.type));
-  let failed=0;
+  let failed=0,added=0;
   for(let i=0;i<files.length;i++){const f=files[i];
     toast(`[${i+1}/${files.length}] ${f.name}`,60000);
     const ext=(f.name.split('.').pop()||'').toLowerCase();
@@ -643,10 +643,10 @@ async function importFiles(files){
       let r=recStore()[bkKey(nm)]||remote.get(bkKey(nm));if(!r&&rcol){try{const d=await rcol.doc(bkKey(nm)).get();if(d.exists){r=d.data();remote.set(bkKey(nm),r)}}catch(_){}}
       if(r&&mergeRec(nm,r).got)restored++;
       if(ext==='epub'&&typeof JSZip!=='undefined'){try{nm.series=await epubSeries(buf)}catch(_){nm.series=null}nm.seriesChecked=1}
-      await put('meta',id,nm);makeThumb(nm,buf).then(()=>{if(!B)refreshLib()}).catch(()=>{thumbCache.set(id,null)})}
+      await put('meta',id,nm);added++;makeThumb(nm,buf).then(()=>{if(!B)refreshLib()}).catch(()=>{thumbCache.set(id,null)})}
     catch(e){failed++;toast(f.name+' 가져오기 실패');}
   }
-  const msgs=[];if(failed)msgs.push('실패 '+failed+'권');if(dup)msgs.push('이미 있는 책 '+dup+'권 건너뜀');if(restored)msgs.push('백업에서 위치 복원 '+restored+'권');toast(files.length+'권 가져왔어요'+(msgs.length?' · '+msgs.join(' · '):''),2500);
+  const msgs=[];if(failed)msgs.push('실패 '+failed+'권');if(dup)msgs.push('이미 있는 책 '+dup+'권 건너뜀');if(restored)msgs.push('백업에서 위치 복원 '+restored+'권');toast(added+'권 가져왔어요'+(msgs.length?' · '+msgs.join(' · '):''),2500);
   refreshLib();
 }
 function seriesSheet(m){
@@ -1304,7 +1304,7 @@ async function trialBackup(reason){
   try{
     if(!window.AndroidTrial||!window.AndroidTrial.saveBackup)return;
     const metasNow=await allMeta();
-    if(!metasNow.length)return; // 책 0권 백업으로 옛 백업을 밀어내지 않음
+    if(!metasNow.length){if(reason==='manual')toast('책이 없어 백업할 것이 없어요');return} // 책 0권 백업으로 옛 백업을 밀어내지 않음
     const recCount=new Set([...metasNow.map(m=>bkKey(m)),...Object.keys(recStore())]).size;
     const lastCount=LS.get('trialBackupCount',0);
     if(lastCount>10&&recCount<lastCount/2&&reason!=='manual'){setSync('기록이 크게 줄어 백업을 멈췄어요');return}
@@ -1312,7 +1312,7 @@ async function trialBackup(reason){
     for(const [k,v] of Object.entries(recStore()))if(!byKey.has(k))byKey.set(k,{key:k,...v});
     const books=[...byKey.values()];
     const extra={attendDays:LS.get('attendDays',{}),libCols:localStorage.getItem('libCols')||'3',
-      appTheme:localStorage.getItem('appTheme')||'dark',libOrder:LS.get('libOrder',[])};
+      appTheme:localStorage.getItem('appTheme')||'dark',libOrder:LS.get('libOrder',[]),sort:window.__libSort||'recent'};
     const core=JSON.stringify({settings:S,books,...extra});
     let hash=0;for(let i=0;i<core.length;i++)hash=(Math.imul(hash,31)+core.charCodeAt(i))>>>0;
     const hs=String(hash);
@@ -1338,8 +1338,10 @@ window.__restoreBackup=async function(f){
     if(p.libCols)localStorage.setItem('libCols',p.libCols);
     if(p.appTheme)localStorage.setItem('appTheme',p.appTheme);
     if(p.libOrder)LS.set('libOrder',p.libOrder);
+    if(p.sort){window.__libSort=p.sort;LS.set('sort',p.sort)}
     toast('백업에서 되살렸어요: 기록 '+p.books.length+'권, 지금 책에 붙은 것 '+merged+'권',3000);
-    document.documentElement.classList.toggle('light',(p.appTheme||localStorage.getItem('appTheme'))==='light');
+    if(window.__applyAppTheme)window.__applyAppTheme(p.appTheme||localStorage.getItem('appTheme')||'dark');
+    if(window.__applyCols)window.__applyCols();
     applySettings();refreshLib();
   }catch(err){toast('되살리기 중 오류: '+(err&&err.message||err))}};
 
