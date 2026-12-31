@@ -199,6 +199,12 @@ html.light #botnav{background:#FFFFFF!important}
 .homeSub{margin:0 0 14px;color:var(--sub);font-size:15px}
 .homeSub .ver{font-size:12px;opacity:.75;margin-left:6px}
 #homeAnim{height:calc(100dvh - 310px)}
+
+/* 3.0.13: 확인창 취소 버튼 글자색 */
+.sheet.confirm .cfCancel{color:#3d2c1e!important}
+.sheet.confirm .cfAct{color:#3d2c1e}
+.sheet.confirm .cfAct.upd{color:#fff}
+.sheet.confirm .cfAct.danger{color:#c0392b}
 </style>
 </head>
 <body>
@@ -364,7 +370,7 @@ function initGreet(){
 }
 function updGreet(){
   const st=LS.get('greetDeck',null),q=$('q')?$('q').value.trim():'';
-  $('greet').classList.toggle('hide',!st||st.closed||selMode||!!seriesPage||!!q);
+  $('greet').classList.toggle('hide',!st||window.__greetClosed||selMode||!!seriesPage||!!q);
   if(st)$('lib').style.setProperty('--deco',`url(assets/greet/winter-${String(st.card).padStart(2,'0')}.webp)`);
 }
 /* ---------- 서재 ---------- */
@@ -422,7 +428,7 @@ async function scanEpubSeries(){ // 예전에 넣은 epub도 한 번씩 훑기 (
 }
 let openGroups=new Set(LS.get('openGroups',[]));
 let seriesPage=null; // 디자인 v3: 시리즈 페이지(권 격자). null=서재 메인
-$('greetClose').onclick=()=>{const st=LS.get('greetDeck',null);if(st){st.closed=true;LS.set('greetDeck',st)}updGreet()};
+$('greetClose').onclick=()=>{window.__greetClosed=true;updGreet()}; // 닫기는 이번 실행만, 다음에 켜면 다시 나옴
 $('seriesBack').onclick=()=>{seriesPage=null;refreshLib()};
 
 /* ---------- 디자인 v3: 표지 썸네일 ----------
@@ -569,7 +575,13 @@ function updSel(){if(!selMode)return;for(const id of [...sel])if(!shown.includes
   $('selCount').textContent=sel.size+'권 선택';const all=shown.length&&shown.every(id=>sel.has(id));$('selAll').textContent=all?'전체 해제':'전체 선택'}
 function toggleSel(id){sel.has(id)?sel.delete(id):sel.add(id);resetDel();refreshLib()}
 function resetDel(){const b=document.querySelector('[data-sa=del]');if(b){delete b.dataset.sure;b.textContent='삭제'}}
-$('selBtn').onclick=()=>setSel(true);$('selCancel').onclick=()=>setSel(false);
+window.__mode=null;
+function cancelMode(){const m=window.__mode;window.__mode=null;
+  if(m==='search'){$('searchRow').classList.add('hide');if($('q').value){$('q').value='';refreshLib()}}
+  if(m==='move'){document.body.classList.remove('moveMode');$('moveBtn').textContent='순서'}
+  if(m==='sel')setSel(false);}
+window.__cancelMode=cancelMode;
+$('selBtn').onclick=()=>{cancelMode();window.__mode='sel';setSel(true)};$('selCancel').onclick=()=>{window.__mode=null;setSel(false)};
 $('selAll').onclick=()=>{const all=shown.every(id=>sel.has(id));shown.forEach(id=>all?sel.delete(id):sel.add(id));resetDel();refreshLib()};
 $('selbar').addEventListener('click',async e=>{const b=e.target.closest('[data-sa]');if(!b)return;if(!sel.size)return toast('선택한 책이 없어요');const a=b.dataset.sa;
   if(a==='del'||a==='reset'){const n=sel.size,ids=[...sel];
@@ -1233,7 +1245,7 @@ $('fontFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
   try{const buf=await f.arrayBuffer();const rec={name:f.name.replace(/\.(ttf|otf|woff2?)$/i,''),buf};
     if(!await loadUserFont(rec)){toast('이 파일은 글꼴로 읽을 수 없어요');return}
     await put('files','__userfont',rec);S.font=7;applySettings();if($('sheet')&&!$('sheet').classList.contains('hide'))setSheet();toast('내 폰트 적용: '+rec.name)}catch(err){toast('글꼴 넣기 실패')}};
-$('q').oninput=refreshLib;$('searchBtn').onclick=()=>{const r=$('searchRow'),open=r.classList.toggle('hide');if(open){$('q').value='';refreshLib()}else $('q').focus()};
+$('q').oninput=refreshLib;$('searchBtn').onclick=()=>{if(window.__mode==='search'){cancelMode();return}cancelMode();window.__mode='search';$('searchRow').classList.remove('hide');$('q').focus()};
 $('books').addEventListener('click',e=>{const gr=e.target.closest('[data-grp]');if(gr){if(lpFired){lpFired=false;return}const key=gr.dataset.grp;
     if(selMode){const ids=groupIds(key),all=ids.every(i=>sel.has(i));ids.forEach(i=>all?sel.delete(i):sel.add(i));resetDel();return refreshLib()}
     seriesPage=key;return refreshLib()}
@@ -1265,18 +1277,26 @@ async function trialBackup(reason){
 window.__trialBackup=trialBackup;
 window.__updConfirm=function(){confirmSheet({kind:'upd',title:'업데이트를 확인할까요?',body:'새 버전이 있으면 서재를 새 모습으로 바꿀 수 있어요.',action:'업데이트',cancel:'나중에',
   onOk:async()=>{if(window.AndroidTrial&&AndroidTrial.checkUpdate)AndroidTrial.checkUpdate();else toast('앱에서만 업데이트할 수 있어요')}})};
-let backArm=0;
+let exitArm=false;
 window.__trialBack=function(){
+  // 1차 취소: 열려 있는 것·하던 동작을 취소한다
   const z=document.getElementById('imgZoom');if(z&&z.classList.contains('on')){z.classList.remove('on');return true}
-  if(selMode){setSel(false);return true}
-  if(!B&&$('q').value){$('q').value='';refreshLib();return true}
   const sheet=$('sheet');
-  if(sheet&&!sheet.classList.contains('hide')){closeSheet();return true}
+  if(sheet&&!sheet.classList.contains('hide')){if(exitArm){exitArm=false;return false}closeSheet();return true}
   if(menuOn){hideMenu();return true}
-  if(!B&&seriesPage){seriesPage=null;refreshLib();return true}
+  if(window.__mode){cancelMode();return true}
+  if(selMode){setSel(false);return true}
+  // 2차 뒤로: 책에서 책장으로, 그룹에서 책장으로
   if(B||opening){closeBook();return true}
-  if(Date.now()-backArm>2000){backArm=Date.now();toast('한 번 더 누르면 나가요');return true}
-  return false;
+  if(seriesPage){seriesPage=null;refreshLib();return true}
+  // 3차 홈으로
+  if(!document.body.classList.contains('tab-home')){
+    document.querySelector('#botnav [data-tab="home"]')?.click();return true}
+  // 4차 나가기 경고, 그 상태에서 한 번 더 누르면 나간다
+  exitArm=true;
+  confirmSheet({kind:'del',title:'정말 나갈까요?',body:'귤이가 슬퍼해요. 한 번 더 뒤로가기를 누르면 나가요.',action:'나가기',cancel:'더 볼래',
+    onOk:async()=>{exitArm=false;if(window.AndroidTrial&&AndroidTrial.exitApp)AndroidTrial.exitApp()}});
+  return true;
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)trialBackup('hidden')});
 setTimeout(()=>trialBackup('start'),4000);
@@ -1304,7 +1324,7 @@ document.addEventListener('pointermove',e=>{if(!drag)return;const el=document.el
 document.addEventListener('pointerup',()=>{if(!drag)return;drag.li.classList.remove('dragging');const ord=[...document.querySelectorAll('#books [data-drag]')].map(x=>x.dataset.drag);try{localStorage.setItem('libOrder',JSON.stringify(ord))}catch(_){}window.__libSort='manual';try{localStorage.setItem('sort','manual')}catch(_){}drag=null});
 })();
 </script><script>
-document.getElementById('moveBtn').onclick=e=>{document.body.classList.toggle('moveMode');e.target.textContent=document.body.classList.contains('moveMode')?'완료':'순서'};
+document.getElementById('moveBtn').onclick=e=>{if(window.__mode==='move'){window.__cancelMode&&window.__cancelMode();return}window.__cancelMode&&window.__cancelMode();window.__mode='move';document.body.classList.add('moveMode');e.target.textContent='완료'};
 document.getElementById('botnav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;if(b.dataset.nav==='set'){window.__setSheet&&window.__setSheet();return}window.__libFilter=b.dataset.nav;document.querySelectorAll('#botnav button').forEach(x=>x.classList.toggle('on',x===b));window.__refreshLib&&window.__refreshLib()});
 </script><script>
 (()=>{const nav=document.getElementById('botnav');

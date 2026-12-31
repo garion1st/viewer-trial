@@ -199,6 +199,8 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun getVersion(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
         @JavascriptInterface
+        fun exitApp() { runOnUiThread { finish() } }
+        @JavascriptInterface
         fun checkUpdate() = checkUpdate(false)
 
         fun checkUpdate(silent: Boolean) {
