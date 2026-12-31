@@ -9,8 +9,8 @@ android {
         applicationId 'com.example.viewertrial'
         minSdk 26
         targetSdk 34
-        versionCode 59
-        versionName '3.0.21'
+        versionCode 60
+        versionName '3.0.22'
     }
     signingConfigs {
         fixed {
@@ -24,7 +24,10 @@ android {
         debug {
             signingConfig signingConfigs.fixed
         }
-        release { minifyEnabled false }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.fixed
+        }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = '17' }
