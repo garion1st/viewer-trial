@@ -60,7 +60,7 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
 #lib input,#lib select{background:#fffaf0;border-color:#e3d3b8;color:#3d2c1e}
 #lib .legend{color:#8a7358}
 #lib .book .t{color:#3d2c1e}
-#greet{position:relative;aspect-ratio:900/395;max-height:25vh;border-radius:16px;overflow:hidden;margin:0 0 14px;box-shadow:0 4px 18px rgba(90,55,20,.18)}
+#greet{position:relative;aspect-ratio:900/300;max-height:18vh;border-radius:16px;overflow:hidden;margin:0 0 14px;box-shadow:0 4px 18px rgba(90,55,20,.18)}
 #greet img{width:100%;height:100%;object-fit:cover;display:block}
 #greetClose{position:absolute;right:8px;top:8px;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:rgba(255,250,240,.88)!important;font-size:17px;line-height:1}
 #seriesHead{display:flex;align-items:center;gap:10px;margin:0 0 12px}
@@ -122,6 +122,8 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
 .row{display:flex;gap:8px;align-items:center}
 .row input[type=range]{flex:1;accent-color:var(--acc);min-height:44px}
 #pgbtn{min-width:96px}
+#mbot .row:last-child{flex-wrap:nowrap}
+#mbot .row:last-child button{flex:1 1 0;padding:8px 2px;white-space:nowrap;font-size:14px}
 #shade{position:absolute;inset:0;z-index:4}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-height:78%;overflow-y:auto;background:#1a1f26;color:#e8ecf1;border-top:1px solid #2a313b;border-radius:16px 16px 0 0;padding:16px 16px 24px;z-index:10}
 .sheet h2{font-size:18px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
@@ -175,6 +177,18 @@ body,#lib{background:var(--bg)!important;color:var(--ink)!important}
 .sheet{background:var(--elev)!important;color:var(--ink)!important}.sheet button{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--hair)!important}.sheet button.on{border-color:var(--accent)!important;color:var(--accent)!important}input[type=range]{accent-color:var(--accent)}
 #books .book{background:transparent!important;box-shadow:none!important;padding:0!important}.coverWrap{border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.3)}#botnav button{background:transparent!important;box-shadow:none!important}#botnav button.on{background:var(--soft)!important}
 .sheet label{display:block;margin:20px 0 8px;font-size:12px;color:var(--muted)}.sheet .opts{display:flex;flex-wrap:wrap;gap:8px}.sheet button{min-height:44px;border-radius:12px;padding:10px 14px}
+
+/* 3.0.11: 카드 텍스트 높이 고정으로 막대 정렬, 배지는 메타 줄 안으로 */
+.book{height:100%}
+.book .open{flex:1;display:flex;flex-direction:column}
+.book .t{height:2.7em;max-height:2.7em}
+.book .m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:1.6em;line-height:1.6}
+.book .bar{margin-top:auto}
+.badgeLine{margin:0 5px 0 0;padding:1px 7px;font-size:11px;vertical-align:1px}
+/* 탭 바 색 분리 */
+#botnav{background:#100D0B!important;border-top:2px solid var(--hair)!important}
+html.light #botnav{background:#FFFFFF!important}
+#botnav button.on{background:var(--accent)!important;color:#fff!important;font-weight:700}
 </style>
 </head>
 <body>
@@ -208,7 +222,7 @@ body,#lib{background:var(--bg)!important;color:var(--ink)!important}
   <div class="menu hide" id="mtop"><button id="backBtn" aria-label="서재로">←</button><span class="ttl" id="rTitle"></span><button id="bmBtn">책갈피</button><img src="assets/stamp0.webp" alt="귤이" style="width:44px;height:44px;object-fit:cover;border-radius:10px"></div>
   <div class="menu hide" id="mbot">
     <div class="row"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="진행률"><button id="pgbtn">-</button></div>
-    <div class="row" style="justify-content:space-between;flex-wrap:wrap"><button id="tocBtn">목차</button><button id="bmListBtn">책갈피 목록</button><button id="findBtn">검색</button><button id="setBtn">보기 설정</button><button id="fsBtn">전체화면</button><button id="ttsBtn">읽어주기</button></div>
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap"><button id="tocBtn">목차</button><button id="bmListBtn">책갈피 목록</button><button id="setBtn">보기 설정</button><button id="readThemeBtn">주야 전환</button><button id="ttsBtn">읽어주기</button></div>
   </div>
 </section>
 
@@ -418,7 +432,7 @@ function coverHTML(m,badge,st){
     inner=`<img src="assets/txt/txt-${tc.variant+1}.webp" alt="" loading="lazy">`}
   else{const u=thumbCache.get(m.id);
     inner=u?`<img src="${u}" alt="" loading="lazy">`:`<span class="coverPh"><b>${esc(m.name)}</b><span>${m.type.toUpperCase()}</span></span>`}
-  return `<span class="coverWrap"${frame}><span class="spine" style="background:${st==='s-recent'?'var(--red)':st==='s-reading'?'var(--green)':st==='s-done'?'var(--blue)':'transparent'}"></span>${inner}</span>${badge?`<span class="badgeLine">${esc(badge)}</span>`:''}`;
+  return `<span class="coverWrap"${frame}><span class="spine" style="background:${st==='s-recent'?'var(--red)':st==='s-reading'?'var(--green)':st==='s-done'?'var(--blue)':'transparent'}"></span>${inner}</span>`;
 }
 async function downscale(blob,w=240){
   let bmp=null,url=null;
@@ -504,6 +518,10 @@ async function refreshLib(){
   const inSeries=seriesPage&&!q&&groups.has(seriesPage)&&groups.get(seriesPage).items.length>1;
   if(seriesPage&&!inSeries&&!q)seriesPage=null;
   $('seriesHead').classList.toggle('hide',!inSeries);
+  $('q').classList.toggle('hide',!!inSeries); // 그룹 안(2단계)에서는 권수 순서대로라 검색·정렬·순서·선택 숨김
+  $('sort').classList.toggle('hide',!!inSeries);
+  $('moveBtn').classList.toggle('hide',!!inSeries);
+  $('selBtn').classList.toggle('hide',!!inSeries);
   if(inSeries){ // 시리즈 페이지: 권 표지 격자
     const g=groups.get(seriesPage),its=g.items.map(x=>x.m);
     $('seriesTitle').textContent=g.title+' · '+its.length+'권';
@@ -520,7 +538,7 @@ async function refreshLib(){
         const nDone=its.filter(x=>x.done).length;
         const now=allDone?'다 읽음':last?volLabel(last,smap.get(last.id),its)+' 읽는 중':'안 읽음';
         const allSel=its.every(x=>sel.has(x.id)),rep=its.find(x=>!x.done)||its[its.length-1];
-        html.push({key:'grp:'+sr.key,h:`<li class="book grp ${st}${selMode&&allSel?' sel':''}"><span class="ck"></span><button class="open" data-grp="${esc(sr.key)}">${coverHTML(rep,its.length+'권',st)}<span class="t">${esc(g.title)}</span><span class="m">시리즈 · ${now} · 다 읽은 책 ${nDone}권</span><span class="bar"><b style="width:${Math.round(nDone/its.length*100)}%"></b></span></button><button class="dragH" data-drag="grp:${esc(sr.key)}" aria-label="순서 이동">≡</button></li>`});
+        html.push({key:'grp:'+sr.key,h:`<li class="book grp ${st}${selMode&&allSel?' sel':''}"><span class="ck"></span><button class="open" data-grp="${esc(sr.key)}">${coverHTML(rep,its.length+'권',st)}<span class="t">${esc(g.title)}</span><span class="m"><span class="badgeLine">${its.length}권</span>${now}${nDone?` · 다 읽은 ${nDone}권`:''}</span><span class="bar"><b style="width:${Math.round(nDone/its.length*100)}%"></b></span></button><button class="dragH" data-drag="grp:${esc(sr.key)}" aria-label="순서 이동">≡</button></li>`});
         its.forEach(x=>shown.push(x.id));
       }else{html.push({key:'id:'+m.id,h:bookLi(m,recentId,false).replace('</li>','<button class="dragH" data-drag="id:'+m.id+'" aria-label="순서 이동">≡</button></li>')});shown.push(m.id)}
     }
@@ -1121,14 +1139,13 @@ $('backBtn').onclick=closeBook;
 $('seek').addEventListener('change',e=>gotoFrac(e.target.value/1000));
 let wantFS=LS.get('fs',true);
 function goFS(){try{document.documentElement.requestFullscreen().catch(()=>toast('전체화면을 쓸 수 없어요'))}catch(e){toast('전체화면을 쓸 수 없어요')}}
-function fsLabel(){$('fsBtn').textContent=document.fullscreenElement?'전체화면 끄기':'전체화면'}
+function fsLabel(){} // 전체화면 버튼 제거(2026-12-31), 전체화면 자체는 책 열 때 기본
 let fsOurExit=false;
 // 전체화면에서 폰 '뒤로'는 크롬이 전체화면 해제로 먹어 버림 → 우리가 푼 게 아니고 화면이 계속 보이면(앱 전환 아님) 뒤로가기로 보고 서재로
 document.addEventListener('fullscreenchange',()=>{fsLabel();updSbar();relayout();
   if(document.fullscreenElement)return;
   if(fsOurExit){fsOurExit=false;return}
   if(B&&wantFS)setTimeout(()=>{if(B&&!document.hidden&&!document.fullscreenElement){if(T.on||Date.now()-T.stopAt<1500)ttsStop();else closeBook()}},350)});
-$('fsBtn').onclick=()=>{if(document.fullscreenElement){wantFS=false;LS.set('fs',false);fsOurExit=true;document.exitFullscreen().catch(()=>{})}else{wantFS=true;LS.set('fs',true);goFS()}};
 $('pgbtn').onclick=()=>{
   const total=B.kind==='pdf'?B.n:pageMap?.total;
   openSheet(`<h2>페이지 이동<button data-close>닫기</button></h2>${total?`<div class="row"><input type="number" id="pgIn" min="1" max="${total}" placeholder="1 - ${total}" inputmode="numeric"><button class="pri" data-act="go">이동</button></div>`:'<p>전체 페이지 수를 계산하는 중이에요. 잠시 뒤 다시 눌러 주세요.</p>'}
@@ -1159,18 +1176,6 @@ function offerNext(){const nx=nextVolume(B.meta);if(!nx)return false;
 function jump(c,o){if(B.kind==='pdf'){pdfGo(c);return ttsMoved()}renderChunk(c);goOffset(o,false,true);savePosSoon();ttsMoved()}
 $('tocBtn').onclick=()=>{const t=B.toc||[];
   openSheet(`<h2>목차<button data-close>닫기</button></h2>${t.length?'<ul>'+t.map((x,i)=>`<li><button data-i="${i}">${esc(x.t||'(제목 없음)')}</button></li>`).join('')+'</ul>':'<p>이 책에는 목차 정보가 없어요. (txt는 목차가 없어요)</p>'}`,e=>{const i=e.target.closest('[data-i]')?.dataset.i;if(i!=null){closeSheet();hideMenu();jump(t[+i].c,t[+i].o||0)}})};
-/* 검색 */
-$('findBtn').onclick=()=>{
-  openSheet(`<h2>본문 검색<button data-close>닫기</button></h2><div class="row"><input type="search" id="fq" placeholder="찾을 말"><button class="pri" data-act="f">찾기</button></div><ul id="fres" style="margin-top:12px"></ul>`,async e=>{
-    const go=e.target.closest('[data-hit]');if(go){const [c,o]=go.dataset.hit.split(',').map(Number);closeSheet();hideMenu();jump(c,o);return}
-    if(!e.target.closest('[data-act]'))return;const q=$('fq').value.trim();if(!q)return;const out=$('fres');out.innerHTML='<li>찾는 중…</li>';
-    const hits=[];
-    if(B.kind==='pdf'){for(let i=0;i<B.n&&hits.length<200;i++){const tc=await(await B.pdf.getPage(i+1)).getTextContent();const s=tc.items.map(x=>x.str).join(' ');const sl=s.toLowerCase(),ql=q.toLowerCase();let k=sl.indexOf(ql);while(k>=0&&hits.length<200){hits.push({c:i,o:0,s:s.slice(Math.max(0,k-25),k+q.length+25),lab:(i+1)+'쪽'});k=sl.indexOf(ql,k+q.length)}}}
-    else{const tmp=document.createElement('div');B.chunks.forEach((ch,c)=>{tmp.innerHTML=ch.html;const s=tmp.textContent,sl=s.toLowerCase(),ql=q.toLowerCase();let k=sl.indexOf(ql);while(k>=0&&hits.length<200){hits.push({c,o:k,s:s.slice(Math.max(0,k-25),k+q.length+25),lab:Math.round((ch.start+k)/B.total*100)+'%'});k=sl.indexOf(ql,k+q.length)}})}
-    out.innerHTML=hits.length?`<li style="color:var(--sub);font-size:13px;margin-bottom:6px">${hits.length>=200?'200개 이상':hits.length+'개'} 찾음</li>`+hits.map(h=>`<li><button data-hit="${h.c},${h.o}">${esc(h.s).replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),m=>'<mark>'+esc(m)+'</mark>')}<small>${h.lab}</small></button></li>`).join(''):'<li>찾는 결과가 없어요</li>';
-  });
-  setTimeout(()=>$('fq')?.focus(),50);
-};
 /* 보기 설정 */
 function setSheet(){
   const opt=(k,arr,lab)=>`<div class="opts">${arr.map((a,i)=>`<button data-k="${k}" data-v="${i}" class="${S[k]===i&&!(k==='theme'&&(S.bg||S.fg))?'on':''}">${lab(a)}</button>`).join('')}</div>`;
@@ -1318,5 +1323,5 @@ document.getElementById('attNext').onclick=()=>{const n=new Date();n.setDate(1);
 render();setInterval(render,60000);
 window.__applyCols=()=>{const v=localStorage.getItem('libCols')||'3';document.getElementById('books').style.gridTemplateColumns=`repeat(${v},1fr)`};window.__applyCols();document.addEventListener('click',e=>{const b=e.target.closest('[data-cols]');if(!b)return;localStorage.setItem('libCols',b.dataset.cols);window.__applyCols();document.querySelectorAll('[data-cols]').forEach(x=>x.classList.toggle('on',x===b))});
 })();
-</script><script>(()=>{const apply=t=>{document.documentElement.classList.toggle('light',t==='light');localStorage.setItem('appTheme',t);if(window.AndroidTrial&&AndroidTrial.setSystemBars)AndroidTrial.setSystemBars(t==='light'?'#FAF3E8':'#1C1612',t==='light')};apply(localStorage.getItem('appTheme')||'dark');document.addEventListener('click',e=>{if(e.target.id==='themeBtn')apply(document.documentElement.classList.contains('light')?'dark':'light')});})();</script></body>
+</script><script>(()=>{const apply=t=>{document.documentElement.classList.toggle('light',t==='light');localStorage.setItem('appTheme',t);if(window.AndroidTrial&&AndroidTrial.setSystemBars)AndroidTrial.setSystemBars(t==='light'?'#FAF3E8':'#1C1612',t==='light')};apply(localStorage.getItem('appTheme')||'dark');document.addEventListener('click',e=>{if(e.target.id==='themeBtn'||e.target.id==='readThemeBtn')apply(document.documentElement.classList.contains('light')?'dark':'light')});})();</script></body>
 </html>
