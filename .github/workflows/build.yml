@@ -11,19 +11,17 @@ jobs:
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.7'}
-      - name: 서명 키 보관
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: viewer-debug-keystore-v2
-      - name: 서명 키 준비
+      - name: 서명 키 복원
+        env:
+          TRIAL_KEYSTORE_BASE64: ${{ secrets.TRIAL_KEYSTORE_BASE64 }}
         run: |
-          mkdir -p ~/.android
-          if [ ! -f ~/.android/debug.keystore ]; then
-            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          sha256sum ~/.android/debug.keystore
+          echo "$TRIAL_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/trial.keystore"
+          echo "TRIAL_KEYSTORE_PATH=$RUNNER_TEMP/trial.keystore" >> "$GITHUB_ENV"
       - name: 빌드
+        env:
+          TRIAL_KEYSTORE_PASSWORD: ${{ secrets.TRIAL_KEYSTORE_PASSWORD }}
+          TRIAL_KEY_ALIAS: ${{ secrets.TRIAL_KEY_ALIAS }}
+          TRIAL_KEY_PASSWORD: ${{ secrets.TRIAL_KEY_PASSWORD }}
         run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with: {name: viewer-trial-apk, path: app/build/outputs/apk/debug/*.apk}
@@ -32,5 +30,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/*.apk viewer.apk
+          sha256sum viewer.apk > SHA256SUMS.txt
           V=$(python3 -c "import json;print(json.load(open('update.json'))['versionName'])")
-          gh release create "v$V" viewer.apk --title "v$V" --notes "자동 빌드" || gh release upload "v$V" viewer.apk --clobber
+          gh release create "v$V" viewer.apk SHA256SUMS.txt --title "v$V" --notes "자동 빌드"
