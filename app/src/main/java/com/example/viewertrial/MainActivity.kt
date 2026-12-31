@@ -210,6 +210,7 @@ class MainActivity : Activity() {
         fun checkUpdate() = checkUpdate(false)
 
         fun checkUpdate(silent: Boolean) {
+            var userAccepted = false
             Thread {
                 try {
                     val conn = URL("https://raw.githubusercontent.com/garion1st/viewer-trial/main/update.json?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection
@@ -221,21 +222,38 @@ class MainActivity : Activity() {
                     val cur = packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt()
                     if (code <= cur) { if (!silent) runOnUiThread { toast("이미 최신 버전이에요") }; return@Thread }
                     if (!packageManager.canRequestPackageInstalls()) {
+                        val latch = java.util.concurrent.CountDownLatch(1); var go = false
                         runOnUiThread {
-                            toast("업데이트 설치를 위해 '이 출처 허용'을 켜 주세요")
+                            AlertDialog.Builder(this@MainActivity)
+                                .setTitle("귤이가 물어봐요")
+                                .setMessage("새 버전이 왔는데 설치 권한이 꺼져 있어요. 설정으로 갈까요?")
+                                .setPositiveButton("설정으로 가기") { _, _ -> go = true; latch.countDown() }
+                                .setNegativeButton("나중에") { _, _ -> latch.countDown() }
+                                .setOnCancelListener { latch.countDown() }.show()
+                        }
+                        latch.await()
+                        if (go) runOnUiThread {
                             startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
                         }
                         return@Thread
                     }
                     val proceed = java.util.concurrent.CountDownLatch(1); var ok = false
-                    runOnUiThread { AlertDialog.Builder(this@MainActivity).setTitle("귤이가 물어봐요").setMessage("새 버전 v${o.optString("versionName")}가 왔어. 업데이트 할까?").apply { try { val iv = android.widget.ImageView(this@MainActivity); iv.setImageBitmap(android.graphics.BitmapFactory.decodeStream(assets.open("stamp0.webp"))); iv.adjustViewBounds = true; setView(iv) } catch (_: Exception) {} }.setPositiveButton("내려받기") { _, _ -> ok = true; proceed.countDown() }.setNegativeButton("나중에") { _, _ -> proceed.countDown() }.setOnCancelListener { proceed.countDown() }.show() }
+                    runOnUiThread { AlertDialog.Builder(this@MainActivity).setTitle("귤이가 물어봐요").setMessage("새 버전 v${o.optString("versionName")}가 왔어. 업데이트 할까?").apply { try { val iv = android.widget.ImageView(this@MainActivity); iv.setImageBitmap(android.graphics.BitmapFactory.decodeStream(assets.open("assets/stamp0.webp"))); iv.adjustViewBounds = true; setView(iv) } catch (_: Exception) {} }.setPositiveButton("내려받기") { _, _ -> ok = true; proceed.countDown() }.setNegativeButton("나중에") { _, _ -> proceed.countDown() }.setOnCancelListener { proceed.countDown() }.show() }
                     proceed.await(); if (!ok) return@Thread
+                    userAccepted = true
                     val dir = File(cacheDir, "updates").apply { mkdirs() }
                     val part = File(dir, "viewer.apk.part"); val apk = File(dir, "viewer.apk")
                     val dl = URL(o.getString("apkUrl")).openConnection() as HttpURLConnection
                     dl.connectTimeout = 10000; dl.readTimeout = 60000; dl.instanceFollowRedirects = true
                     if (dl.responseCode != 200) throw IllegalStateException("다운로드 HTTP ${dl.responseCode}")
-                    dl.inputStream.use { input -> part.outputStream().use { input.copyTo(it) } }
+                    val total = dl.contentLengthLong
+                    dl.inputStream.use { input -> part.outputStream().use { out ->
+                        val buf = ByteArray(65536); var done = 0L; var lastPct = -10
+                        while (true) { val n = input.read(buf); if (n < 0) break; out.write(buf, 0, n); done += n
+                            if (total > 0) { val pct = (done * 100 / total).toInt()
+                                if (pct >= lastPct + 10) { lastPct = pct
+                                    runOnUiThread { toast("내려받는 중 $pct%") } } } }
+                    } }
                     if (part.length() == 0L) throw IllegalStateException("받은 파일이 비어 있어요")
                     val sha = o.optString("sha256")
                     if (sha.isNotEmpty()) {
@@ -252,7 +270,7 @@ class MainActivity : Activity() {
                     }
                     runOnUiThread { startActivity(intent) }
                 } catch (e: Exception) {
-                    if (!silent) runOnUiThread { toast("업데이트 확인 실패: ${e.message}") }
+                    if (!silent || userAccepted) runOnUiThread { toast("업데이트 실패: ${e.message}") }
                 }
             }.start()
         }

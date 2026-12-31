@@ -218,6 +218,7 @@ body.tab-my #lib #my{display:flex!important;flex-direction:column}
 #my h1{order:0;font-size:26px;margin:4px 0 10px}
 #my img{order:1;height:calc(100dvh - 300px)!important;object-position:top;border-radius:18px;margin:0 0 14px!important;width:100%!important}
 #my>*:not(h1):not(img){order:2}
+@font-face{font-family:'Pretendard Variable';src:url('fonts/PretendardVariable.woff2') format('woff2-variations');font-weight:45 920;font-style:normal;font-display:swap}
 </style>
 </head>
 <body>
@@ -504,7 +505,7 @@ async function epubCoverThumb(buf){
 }
 async function pdfCoverThumb(buf){
   await loadPdfLib();if(!window.pdfjsLib)return null;
-  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0)),isEvalSupported:false}).promise;
   try{const pg=await pdf.getPage(1),v1=pg.getViewport({scale:1});
     const v=pg.getViewport({scale:240/v1.width});
     const cv=document.createElement('canvas');cv.width=Math.round(v.width);cv.height=Math.round(v.height);
@@ -950,7 +951,7 @@ async function pdfOpen(meta,buf,late){
   try{await loadPdfLib()}catch(e){}
   if(late())return false;
   if(!window.pdfjsLib)throw new Error('PDF 엔진을 불러오지 못했어요(인터넷 확인)');
-  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise,toc=[];
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise,toc=[];
   try{const ol=late()?[]:await pdf.getOutline();for(const o of ol||[]){let d=o.dest;if(typeof d==='string')d=await pdf.getDestination(d);if(d&&d[0]){toc.push({t:o.title,c:await pdf.getPageIndex(d[0])})}}}catch(e){}
   if(late()){pdf.destroy();return false}
   const c=Math.min(meta.pos?.c||0,pdf.numPages-1);
