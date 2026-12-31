@@ -137,13 +137,12 @@ class MainActivity : Activity() {
 
     @Deprecated("시험 앱: 뒤로가기 규약을 한 곳에서 처리")
     override fun onBackPressed() {
-        if (customView != null) {
-            hideCustomView()
-            return
-        }
         webView.evaluateJavascript("(window.__trialBack&&window.__trialBack())?'1':'0'") { result ->
             if (result != "\"1\"") {
-                @Suppress("DEPRECATION") super.onBackPressed()
+                if (customView != null) hideCustomView()
+                else {
+                    @Suppress("DEPRECATION") super.onBackPressed()
+                }
             }
         }
     }
@@ -252,6 +251,19 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun changeBackupFolder() {
+            runOnUiThread {
+                prefs.edit().remove(KEY_TREE).apply()
+                pendingBackup = null
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                }
+                @Suppress("DEPRECATION") startActivityForResult(intent, REQ_TREE)
+            }
+        }
+        @JavascriptInterface
         fun saveBackup(json: String) {
             runOnUiThread {
                 val saved = prefs.getString(KEY_TREE, null)
@@ -276,7 +288,19 @@ class MainActivity : Activity() {
             try {
                 val docId = DocumentsContract.getTreeDocumentId(treeUri)
                 val dirUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
-                val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+                val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+                // 같은 날 파일이 있으면 지우고 새로 쓴다 (하루 1개, 7일 보관)
+                val childrenUri0 = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
+                contentResolver.query(childrenUri0, arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        if (cursor.getString(1) == "viewer-backup-$stamp.json") {
+                            try { DocumentsContract.deleteDocument(contentResolver,
+                                DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0))) } catch (_: Exception) {}
+                        }
+                    }
+                }
                 val fileUri = DocumentsContract.createDocument(
                     contentResolver, dirUri, "application/json",
                     "viewer-backup-$stamp.json")
@@ -285,8 +309,12 @@ class MainActivity : Activity() {
                     out.write(json.toByteArray(Charsets.UTF_8))
                 } ?: throw IllegalStateException("파일을 열지 못함")
                 pruneBackups(treeUri, docId)
+                runOnUiThread { webView.evaluateJavascript("window.__backupResult&&window.__backupResult(true,'')", null) }
             } catch (e: Exception) {
-                runOnUiThread { toast("자동 백업 실패: ${e.message}") }
+                runOnUiThread {
+                    toast("자동 백업 실패: ${e.message}")
+                    webView.evaluateJavascript("window.__backupResult&&window.__backupResult(false,'쓰기 실패')", null)
+                }
             }
         }.start()
     }

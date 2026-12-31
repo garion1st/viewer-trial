@@ -48,7 +48,7 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
 .book .ck{display:none;flex:none;align-self:center;width:22px;height:22px;margin-left:10px;border:2px solid var(--sub);border-radius:50%}
 .selmode .book .ck{display:block}.selmode .book .more{display:none}
 .book.sel .ck{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 3px var(--card)}
-#selbar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:10px 12px;background:#1a1f26;border-top:1px solid var(--line);z-index:6}
+#selbar{position:fixed;left:0;right:0;bottom:76px;z-index:9;display:flex;gap:6px;padding:10px 12px;background:#1a1f26;border-top:1px solid var(--line);z-index:6}
 #selbar button{flex:1;padding:0 6px;font-size:14px}
 .selmode #lib{padding-bottom:90px}
 .empty{color:var(--sub);text-align:center;padding:48px 10px;border:1px dashed var(--line);border-radius:14px}
@@ -222,7 +222,7 @@ body.tab-my #lib #my{display:flex!important;flex-direction:column}
 </head>
 <body>
 <section id="lib">
-  <header id="hNorm"><h1>책장</h1><p class="legend" id="libLegend"><span><i style="background:var(--red)"></i>최근</span><span><i style="background:var(--green)"></i>읽는 중</span><span><i style="background:var(--blue)"></i>다 읽음</span></p><span style="flex:1"></span><button id="searchBtn" aria-label="검색">🔍</button><button id="moveBtn">순서</button><button id="selBtn">선택</button></header>
+  <header id="hNorm"><h1>책장</h1><p class="legend" id="libLegend"><span><i style="background:var(--red)"></i>최근</span><span><i style="background:var(--green)"></i>읽는 중</span><span><i style="background:var(--blue)"></i>다 읽음</span></p><span style="flex:1"></span><button id="recentBtn" class="hide">최근 순</button><button id="searchBtn" aria-label="검색">🔍</button><button id="moveBtn">순서</button><button id="selBtn">선택</button></header>
   <header id="hSel" class="hide"><h1 id="selCount">0권 선택</h1><button id="selAll">전체 선택</button><button id="selCancel">취소</button></header>
   <input type="file" id="file" class="hide" multiple accept=".txt,.epub,.pdf,text/plain,application/epub+zip,application/pdf">
   <input type="file" id="fontFile" class="hide" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,application/x-font-ttf,application/x-font-otf,application/octet-stream">
@@ -240,7 +240,7 @@ body.tab-my #lib #my{display:flex!important;flex-direction:column}
 <p class="myLab">책장 열 수</p><div class="opts" id="myCols"></div>
 <p class="myLab">서재 정보</p><p class="myInfo" id="myLib">-</p>
 <p class="myLab">백업 상태</p><p class="myInfo" id="mySync">백업: 연결 중…</p>
-<button id="myGreet">배너 다시 보기</button>
+<button id="myGreet">배너 다시 보기</button><button id="myRestore">백업에서 되살리기</button><button id="myBackupDir">백업 폴더 바꾸기</button><input type="file" id="restoreFile" class="hide" accept=".json,application/json">
 <p class="myInfo" id="myVer">귤이의 책방 <span data-ver></span></p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 440px);object-fit:cover;display:block"></div>
 <div id="attendPage"><h1>출석부</h1><div id="attend"></div></div><nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="attend">출석부</button><button data-tab="my">설정</button></nav></section>
 
@@ -302,6 +302,8 @@ const PARTS=['posAt','doneAt','seriesAt','bmAt'];
 const bmKey=b=>b.c+'|'+b.o+'|'+(b.at||0);
 function normRec(x){const at=x.at||0;if(at>Math.max(...PARTS.map(k=>x[k]||0)))PARTS.forEach(k=>x[k]=at);return x}
 function markRec(m,keys){normRec(m);if(!keys.length)return;const now=Math.max(Date.now(),(m.at||0)+1);keys.forEach(k=>m[k]=now);m.at=now}
+const recStore=()=>LS.get('recStore',{});
+function saveRec(m){const s=recStore();const old=s[bkKey(m)];const copy={...m};if(old)mergeRec(copy,old);s[bkKey(m)]=rbody(copy);LS.set('recStore',s)}
 const rbody=m=>({name:m.name,size:m.size,type:m.type,seriesOv:m.seriesOv||null,pos:m.pos||null,prog:m.prog||0,done:!!m.done,bms:m.bms||[],bmDel:m.bmDel||[],last:m.last||0,at:m.at||0,posAt:m.posAt||0,doneAt:m.doneAt||0,seriesAt:m.seriesAt||0,bmAt:m.bmAt||0});
 function mergeRec(m,r0){ // 서버 기록 r0를 m에 합침. got = m이 바뀜, pos = 위치가 바뀜, give = 서버에 없는 것이 m에 있음(올려야 함)
   normRec(m);if(!r0)return {got:false,pos:false,give:true};
@@ -326,7 +328,7 @@ function mergeRec(m,r0){ // 서버 기록 r0를 m에 합침. got = m이 바뀜, 
 const pushT=new Map(),pushChain=new Map();
 function push(m,now){if(!rcol)return;const k=bkKey(m);clearTimeout(pushT.get(k));
   pushT.set(k,setTimeout(()=>{const prev=pushChain.get(k)||Promise.resolve();
-    const run=prev.then(()=>syncOne(k,m)).then(()=>setSync('연결됨')).catch(e=>{setSync(e&&e.code==='quota_exceeded'?'저장 공간 가득 참':'저장 실패(다음에 다시 시도)')});
+    const run=prev.then(()=>syncOne(k,m)).then(()=>setSync(LS.get('lastBackupAt','')?'마지막 백업 '+LS.get('lastBackupAt',''):'아직 백업 없음')).catch(e=>{setSync(e&&e.code==='quota_exceeded'?'저장 공간 가득 참':'저장 실패(다음에 다시 시도)')});
     pushChain.set(k,run)},now?0:2500))}
 async function syncOne(k,m0){ // 서버 것을 먼저 읽어 합친 뒤, 올릴 것이 있을 때만 씀
   const d=await rcol.doc(k).get(),r=d.exists?d.data():null,st=await get('meta',m0.id);
@@ -338,20 +340,20 @@ async function syncOne(k,m0){ // 서버 것을 먼저 읽어 합친 뒤, 올릴 
 async function saveMeta(m,keys,now){markRec(m,keys);await put('meta',m.id,m);push(m,now)}
 function setSync(t){syncState=t;const el=$('syncst');if(el)el.textContent='백업: '+t;const m=$('mySync');if(m)m.textContent='백업: '+t}
 async function initSync(){
-  const to=setTimeout(()=>{if(!rcol)setSync('연결 안 됨')},10000);
+  const to=setTimeout(()=>{if(!rcol)setSync(LS.get('lastBackupAt','')?'마지막 백업 '+LS.get('lastBackupAt',''):'아직 백업 없음')},10000);
   try{
     if(!(window.claude&&window.claude.use))throw 0;
     const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
     const uid=user&&await user.id();if(!db||!uid)throw 0;
     const col=db.collection('data/users/'+uid);
     const snap=await col.get();snap.docs.forEach(d=>{if(d.exists)remote.set(d.id,d.data())});
-    rcol=col;clearTimeout(to);setSync('연결됨');
+    rcol=col;clearTimeout(to);setSync(LS.get('lastBackupAt','')?'마지막 백업 '+LS.get('lastBackupAt',''):'아직 백업 없음');
     let changed=false;
     for(const m0 of await allMeta()){const m=B&&B.meta.id===m0.id?B.meta:m0,x=mergeRec(m,remote.get(bkKey(m)));
       if(x.got){await put('meta',m.id,m);changed=true;if(x.pos)followPos(m)}
       if(x.give)push(m)}
     if(changed&&!B)refreshLib();
-  }catch(e){clearTimeout(to);setSync('연결 안 됨')}
+  }catch(e){clearTimeout(to);setSync(LS.get('lastBackupAt','')?'마지막 백업 '+LS.get('lastBackupAt',''):'아직 백업 없음')}
 }
 
 
@@ -376,7 +378,7 @@ function confirmSheet(o){ // 문구·버튼·배치 고정, 그림만 덱 순환
   });
 }
 const _closeSheet0=closeSheet;
-closeSheet=function(){$('sheet').classList.remove('confirm');_closeSheet0()}; // openSheet가 innerHTML만 바꾸므로 confirm 클래스 정리 (함수 선언 덮어씀 주의: 아래 sheet 연결은 이 참조를 씀)
+closeSheet=function(){window.__exitArm=false;$('sheet').classList.remove('confirm');_closeSheet0()}; // openSheet가 innerHTML만 바꾸므로 confirm 클래스 정리 (함수 선언 덮어씀 주의: 아래 sheet 연결은 이 참조를 씀)
 
 /* ---------- 디자인 v3: 매일 인사 덱 (겨울 12장) ---------- */
 function greetToday(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
@@ -543,7 +545,7 @@ async function refreshLib(){
   const ml=$('myLib');if(ml)ml.textContent=`책 ${metas.length}권 · ${fmtSize(metas.reduce((a,m)=>a+(m.size||0),0))}`;
   const q=$('q').value.trim().toLowerCase(),sort=window.__libSort||'recent';
   let list=metas.filter(m=>(!q||m.name.toLowerCase().includes(q))&&(window.__libFilter==='done'?m.done:window.__libFilter==='reading'?(!m.done&&m.prog>0):true));
-  const k={recent:m=>-(m.last||0),name:m=>m.name,added:m=>-m.added,size:m=>-m.size}[sort];
+  const k={recent:m=>-(m.last||0),manual:m=>-(m.last||0),name:m=>m.name,added:m=>-m.added,size:m=>-m.size}[sort]||(m=>-(m.last||0));
   list.sort((a,b)=>{const x=k(a),y=k(b);return typeof x==='string'?x.localeCompare(y,'ko',{numeric:true}):x-y});
   const recentId=metas.filter(m=>m.last).sort((a,b)=>b.last-a.last)[0]?.id;
   const smap=seriesMap(metas);
@@ -555,6 +557,7 @@ async function refreshLib(){
   $('seriesHead').classList.toggle('hide',!inSeries);
   $('q').classList.toggle('hide',!!inSeries); // 그룹 안(2단계)에서는 권수 순서대로라 검색·정렬·순서·선택 숨김
   $('searchBtn').classList.toggle('hide',!!inSeries);
+  $('recentBtn').classList.toggle('hide',inSeries||sort!=='manual');
   $('moveBtn').classList.toggle('hide',!!inSeries);
   $('selBtn').classList.toggle('hide',!!inSeries);
   if(inSeries){ // 시리즈 페이지: 권 표지 격자
@@ -609,7 +612,7 @@ $('selbar').addEventListener('click',async e=>{const b=e.target.closest('[data-s
       body:a==='del'?`선택한 ${n}권을 서재에서 지웁니다. 읽은 위치 기록은 남아요.`:`선택한 ${n}권의 읽은 위치를 처음으로 돌립니다.`,
       action:a==='del'?'삭제':'처음부터',onOk:async()=>{
         for(const id of ids){const m=metas.find(x=>x.id===id);if(!m)continue;
-          if(a==='del'){await del('files',id);await del('files',id+'__thumb');thumbCache.delete(id);await del('meta',id);continue}
+          if(a==='del'){saveRec(m);await del('files',id);await del('files',id+'__thumb');thumbCache.delete(id);await del('meta',id);continue}
           m.pos=null;m.prog=0;m.done=false;await saveMeta(m,['posAt','doneAt'])}
         toast((a==='del'?'삭제':'처음부터로 초기화')+': '+n+'권');setSel(false)}});return}
   for(const id of sel){const m=metas.find(x=>x.id===id);if(!m)continue;
@@ -628,20 +631,21 @@ $('books').addEventListener('contextmenu',e=>e.preventDefault());
 async function importFiles(files){
   let restored=0,dup=0;const noTail=n=>n.trim().replace(/[\s_\-]+\d{8}[_\-]?\d{4,6}$/,'').trim();
   const have=new Set((await allMeta()).map(m=>noTail(m.name)+'|'+m.size+'|'+m.type));
-  for(const f of files){
+  let failed=0;
+  for(let i=0;i<files.length;i++){const f=files[i];
+    toast(`[${i+1}/${files.length}] ${f.name}`,60000);
     const ext=(f.name.split('.').pop()||'').toLowerCase();
     if(!['txt','epub','pdf'].includes(ext)){toast(f.name+' : 지원하지 않는 형식');continue}
     const dk=noTail(f.name.replace(/\.(txt|epub|pdf)$/i,''))+'|'+f.size+'|'+ext;if(have.has(dk)){dup++;continue}have.add(dk);
     const id='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    const buf=await f.arrayBuffer();
-    try{await put('files',id,buf);const nm={id,name:f.name.replace(/\.(txt|epub|pdf)$/i,''),type:ext,size:f.size,added:Date.now(),last:0,prog:0,done:false,pos:null,bms:[],at:0};
-      let r=remote.get(bkKey(nm));if(!r&&rcol){try{const d=await rcol.doc(bkKey(nm)).get();if(d.exists){r=d.data();remote.set(bkKey(nm),r)}}catch(_){}}
+    try{const buf=await f.arrayBuffer();await put('files',id,buf);const nm={id,name:f.name.replace(/\.(txt|epub|pdf)$/i,''),type:ext,size:f.size,added:Date.now(),last:0,prog:0,done:false,pos:null,bms:[],at:0};
+      let r=recStore()[bkKey(nm)]||remote.get(bkKey(nm));if(!r&&rcol){try{const d=await rcol.doc(bkKey(nm)).get();if(d.exists){r=d.data();remote.set(bkKey(nm),r)}}catch(_){}}
       if(r&&mergeRec(nm,r).got)restored++;
       if(ext==='epub'&&typeof JSZip!=='undefined'){try{nm.series=await epubSeries(buf)}catch(_){nm.series=null}nm.seriesChecked=1}
       await put('meta',id,nm);makeThumb(nm,buf).then(()=>{if(!B)refreshLib()}).catch(()=>{thumbCache.set(id,null)})}
-    catch(e){toast('저장 실패: 저장 공간이 부족할 수 있어요');}
+    catch(e){failed++;toast(f.name+' 가져오기 실패');}
   }
-  const msgs=[];if(dup)msgs.push('이미 있는 책 '+dup+'권 건너뜀');if(restored)msgs.push('백업에서 위치 복원 '+restored+'권');if(msgs.length)toast(msgs.join(' · '),2500);
+  const msgs=[];if(failed)msgs.push('실패 '+failed+'권');if(dup)msgs.push('이미 있는 책 '+dup+'권 건너뜀');if(restored)msgs.push('백업에서 위치 복원 '+restored+'권');if(msgs.length)toast(msgs.join(' · '),2500);
   refreshLib();
 }
 function seriesSheet(m){
@@ -668,7 +672,7 @@ function moreMenu(id){
     if(a==='reset'){confirmSheet({kind:'reset',title:'처음부터 읽을까요?',body:m.name+'의 읽은 위치를 처음으로 돌립니다.',action:'처음부터',
       onOk:async()=>{m.pos=null;m.prog=0;m.done=false;await saveMeta(m,['posAt','doneAt']);refreshLib();toast('처음부터로 초기화했어요')}});return}
     if(a==='del'){confirmSheet({kind:'del',title:'책을 삭제할까요?',body:m.name+'을(를) 서재에서 지웁니다. 읽은 위치 기록은 남아요.',action:'삭제',
-      onOk:async()=>{await del('files',id);await del('files',id+'__thumb');thumbCache.delete(id);await del('meta',id);refreshLib();toast('삭제했어요')}});return}
+      onOk:async()=>{saveRec(m);await del('files',id);await del('files',id+'__thumb');thumbCache.delete(id);await del('meta',id);refreshLib();toast('삭제했어요')}});return}
   });
 }
 
@@ -1186,7 +1190,12 @@ let fsOurExit=false;
 document.addEventListener('fullscreenchange',()=>{fsLabel();updSbar();relayout();
   if(document.fullscreenElement)return;
   if(fsOurExit){fsOurExit=false;return}
-  if(B&&wantFS)setTimeout(()=>{if(B&&!document.hidden&&!document.fullscreenElement){if(T.on||Date.now()-T.stopAt<1500)ttsStop();else closeBook()}},350)});
+  if(B&&wantFS)setTimeout(()=>{if(!B||document.hidden||document.fullscreenElement)return;
+    const z=document.getElementById('imgZoom');
+    if(z&&z.classList.contains('on')){z.classList.remove('on');goFS();return}
+    if($('sheet')&&!$('sheet').classList.contains('hide')){closeSheet();goFS();return}
+    if(menuOn){hideMenu();goFS();return}
+    if(T.on||Date.now()-T.stopAt<1500)ttsStop();else closeBook()},350)});
 $('pgbtn').onclick=()=>{
   const total=B.kind==='pdf'?B.n:pageMap?.total;
   openSheet(`<h2>페이지 이동<button data-close>닫기</button></h2>${total?`<div class="row"><input type="number" id="pgIn" min="1" max="${total}" placeholder="1 - ${total}" inputmode="numeric"><button class="pri" data-act="go">이동</button></div>`:'<p>전체 페이지 수를 계산하는 중이에요. 잠시 뒤 다시 눌러 주세요.</p>'}
@@ -1273,6 +1282,7 @@ $('fontFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
   try{const buf=await f.arrayBuffer();const rec={name:f.name.replace(/\.(ttf|otf|woff2?)$/i,''),buf};
     if(!await loadUserFont(rec)){toast('이 파일은 글꼴로 읽을 수 없어요');return}
     await put('files','__userfont',rec);S.font=7;applySettings();if($('sheet')&&!$('sheet').classList.contains('hide'))setSheet();toast('내 폰트 적용: '+rec.name)}catch(err){toast('글꼴 넣기 실패')}};
+$('recentBtn').onclick=()=>{window.__libSort='recent';LS.set('sort','recent');refreshLib()};
 $('q').oninput=refreshLib;$('searchBtn').onclick=()=>{if(window.__mode==='search'){cancelMode();return}cancelMode();window.__mode='search';$('searchRow').classList.remove('hide');$('q').focus()};
 $('books').addEventListener('click',e=>{const gr=e.target.closest('[data-grp]');if(gr){if(lpFired){lpFired=false;return}const key=gr.dataset.grp;
     if(selMode){const ids=groupIds(key),all=ids.every(i=>sel.has(i));ids.forEach(i=>all?sel.delete(i):sel.add(i));resetDel();return refreshLib()}
@@ -1291,26 +1301,50 @@ let lastBackupHash=LS.get('trialBackupHash','');
 async function trialBackup(reason){
   try{
     if(!window.AndroidTrial||!window.AndroidTrial.saveBackup)return;
-    const books=(await allMeta()).map(m=>({key:bkKey(m),...rbody(m)}));
-    const payload={app:'viewer-trial',version:1,reason:reason||'',exportedAt:new Date().toISOString(),settings:S,books};
-    const json=JSON.stringify(payload);
-    let hash=0;for(let i=0;i<json.length;i++)hash=(Math.imul(hash,31)+json.charCodeAt(i))>>>0;
+    const metasNow=await allMeta();
+    if(!metasNow.length)return; // 책 0권 백업으로 옛 백업을 밀어내지 않음
+    const lastCount=LS.get('trialBackupCount',0);
+    if(lastCount>10&&metasNow.length<lastCount/2&&reason!=='manual'){setSync('책 수가 크게 줄어 백업을 멈췄어요');return}
+    const byKey=new Map(metasNow.map(m=>[bkKey(m),{key:bkKey(m),...rbody(m)}]));
+    for(const [k,v] of Object.entries(recStore()))if(!byKey.has(k))byKey.set(k,{key:k,...v});
+    const books=[...byKey.values()];
+    const extra={attendDays:LS.get('attendDays',{}),libCols:localStorage.getItem('libCols')||'3',
+      appTheme:localStorage.getItem('appTheme')||'dark',libOrder:LS.get('libOrder',[])};
+    const core=JSON.stringify({settings:S,books,...extra});
+    let hash=0;for(let i=0;i<core.length;i++)hash=(Math.imul(hash,31)+core.charCodeAt(i))>>>0;
     const hs=String(hash);
     if(hs===lastBackupHash&&reason!=='manual')return;
-    lastBackupHash=hs;LS.set('trialBackupHash',hs);
-    window.AndroidTrial.saveBackup(json);
-    setSync('자동 백업 파일 씀');
+    const payload={app:'viewer-trial',version:1,reason:reason||'',exportedAt:new Date().toISOString(),settings:S,books,...extra};
+    window.__pendingBackupHash=hs;window.__pendingBackupCount=metasNow.length;
+    window.AndroidTrial.saveBackup(JSON.stringify(payload));
   }catch(e){}
 }
 window.__trialBackup=trialBackup;
+window.__restoreBackup=async function(f){
+  try{const p=JSON.parse(await f.text());if(p.app!=='viewer-trial'||!Array.isArray(p.books))throw 0;
+    const store=recStore();let merged=0;
+    const metasNow=await allMeta();const byKey=new Map(metasNow.map(m=>[bkKey(m),m]));
+    for(const b of p.books){if(!b.key)continue;const old=store[b.key];const rec={...b};delete rec.key;
+      if(old){const tmp={...old};mergeRec(tmp,rec);store[b.key]=rbody(tmp)}else store[b.key]=rec;
+      const m=byKey.get(b.key);if(m&&mergeRec(m,store[b.key]).got){await put('meta',m.id,m);merged++}}
+    LS.set('recStore',store);
+    if(p.settings){Object.assign(S,p.settings);LS.set('set',S)}
+    if(p.attendDays)localStorage.setItem('attendDays',JSON.stringify(p.attendDays));
+    if(p.libCols)localStorage.setItem('libCols',p.libCols);
+    if(p.appTheme)localStorage.setItem('appTheme',p.appTheme);
+    if(p.libOrder)LS.set('libOrder',p.libOrder);
+    toast('백업에서 되살렸어요: 기록 '+p.books.length+'권, 지금 책에 붙은 것 '+merged+'권',3000);
+    refreshLib();
+  }catch(_){toast('백업 파일로 읽을 수 없어요')}};
+
 window.__updConfirm=function(){confirmSheet({kind:'upd',title:'업데이트를 확인할까요?',body:'새 버전이 있으면 서재를 새 모습으로 바꿀 수 있어요.',action:'업데이트',cancel:'나중에',
   onOk:async()=>{if(window.AndroidTrial&&AndroidTrial.checkUpdate)AndroidTrial.checkUpdate();else toast('앱에서만 업데이트할 수 있어요')}})};
-let exitArm=false;
+window.__exitArm=false;
 window.__trialBack=function(){
   // 1차 취소: 열려 있는 것·하던 동작을 취소한다
   const z=document.getElementById('imgZoom');if(z&&z.classList.contains('on')){z.classList.remove('on');return true}
   const sheet=$('sheet');
-  if(sheet&&!sheet.classList.contains('hide')){if(exitArm){exitArm=false;return false}closeSheet();return true}
+  if(sheet&&!sheet.classList.contains('hide')){if(window.__exitArm){window.__exitArm=false;return false}closeSheet();return true}
   if(menuOn){hideMenu();return true}
   if(window.__mode){cancelMode();return true}
   if(selMode){setSel(false);return true}
@@ -1321,12 +1355,12 @@ window.__trialBack=function(){
   if(!document.body.classList.contains('tab-home')){
     document.querySelector('#botnav [data-tab="home"]')?.click();return true}
   // 4차 나가기 경고, 그 상태에서 한 번 더 누르면 나간다
-  exitArm=true;
+  window.__exitArm=true;
   confirmSheet({kind:'del',title:'정말 나갈까요?',body:'귤이가 슬퍼해요. 한 번 더 뒤로가기를 누르면 나가요.',action:'나가기',cancel:'더 볼래',
-    onOk:async()=>{exitArm=false;if(window.AndroidTrial&&AndroidTrial.exitApp)AndroidTrial.exitApp()}});
+    onOk:async()=>{window.__exitArm=false;if(window.AndroidTrial&&AndroidTrial.exitApp)AndroidTrial.exitApp()}});
   return true;
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden)trialBackup('hidden')});
+window.__backupResult=function(ok,msg){if(ok){lastBackupHash=window.__pendingBackupHash||lastBackupHash;LS.set('trialBackupHash',lastBackupHash);LS.set('trialBackupCount',window.__pendingBackupCount||0);const t=new Date();const ts=(t.getMonth()+1)+'-'+t.getDate()+' '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');LS.set('lastBackupAt',ts);setSync('마지막 백업 '+ts)}else setSync('백업 실패: '+(msg||''))};
 setTimeout(()=>trialBackup('start'),4000);
 window.__refreshLib=refreshLib;window.__app={openBook,next,prev,get B(){return B},get cur(){return cur},get pageMap(){return pageMap},get cw(){return cw},get T(){return T},curOffset,closeBook,seriesOf,decodeTxt,mergeRec,epubParse,gotoFrac};
 }
@@ -1349,7 +1383,7 @@ document.getElementById("updBtn")?.addEventListener("click",()=>{if(window.__upd
 (()=>{let drag=null;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]');if(!h)return;e.preventDefault();drag={li:h.closest('li'),key:h.dataset.drag};drag.li.classList.add('dragging')});
 document.addEventListener('pointermove',e=>{if(!drag)return;const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('#books li');if(el&&el!==drag.li){const r=el.getBoundingClientRect();el.parentNode.insertBefore(drag.li,e.clientY<r.top+r.height/2?el:el.nextSibling)}});
-document.addEventListener('pointerup',()=>{if(!drag)return;drag.li.classList.remove('dragging');const ord=[...document.querySelectorAll('#books [data-drag]')].map(x=>x.dataset.drag);try{localStorage.setItem('libOrder',JSON.stringify(ord))}catch(_){}window.__libSort='manual';try{localStorage.setItem('sort','manual')}catch(_){}drag=null});
+document.addEventListener('pointerup',()=>{if(!drag)return;drag.li.classList.remove('dragging');const ord=[...document.querySelectorAll('#books [data-drag]')].map(x=>x.dataset.drag);try{localStorage.setItem('libOrder',JSON.stringify(ord))}catch(_){}window.__libSort='manual';try{localStorage.setItem('sort',JSON.stringify('manual'))}catch(_){}drag=null});
 })();
 </script><script>
 document.getElementById('moveBtn').onclick=e=>{if(window.__mode==='move'){window.__cancelMode&&window.__cancelMode();return}window.__cancelMode&&window.__cancelMode();window.__mode='move';document.body.classList.add('moveMode');e.target.textContent='완료'};
@@ -1360,6 +1394,24 @@ nav.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)re
 document.getElementById('myImport').onclick=()=>window.__import&&window.__import();
 (()=>{const c=document.getElementById('myCols');const cur=localStorage.getItem('libCols')||'3';
 c.innerHTML=[1,2,3,4,5].map(n=>`<button data-cols="${n}" class="${cur==n?'on':''}">${n}열</button>`).join('');})();
+document.getElementById('myBackupDir').onclick=()=>{if(window.AndroidTrial&&AndroidTrial.changeBackupFolder)AndroidTrial.changeBackupFolder();else alert('앱에서만 바꿀 수 있어요')};
+document.getElementById('myRestore').onclick=()=>document.getElementById('restoreFile').click();
+document.getElementById('restoreFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const p=JSON.parse(await f.text());if(p.app!=='viewer-trial'||!Array.isArray(p.books))throw 0;
+    const store=recStore();let merged=0;
+    const metasNow=await allMeta();const byKey=new Map(metasNow.map(m=>[bkKey(m),m]));
+    for(const b of p.books){if(!b.key)continue;const old=store[b.key];const rec={...b};delete rec.key;
+      if(old){const tmp={...old};mergeRec(tmp,rec);store[b.key]=rbody(tmp)}else store[b.key]=rec;
+      const m=byKey.get(b.key);if(m&&mergeRec(m,store[b.key]).got){await put('meta',m.id,m);merged++}}
+    LS.set('recStore',store);
+    if(p.settings){Object.assign(S,p.settings);LS.set('set',S)}
+    if(p.attendDays)localStorage.setItem('attendDays',JSON.stringify(p.attendDays));
+    if(p.libCols)localStorage.setItem('libCols',p.libCols);
+    if(p.appTheme)localStorage.setItem('appTheme',p.appTheme);
+    if(p.libOrder)LS.set('libOrder',p.libOrder);
+    toast('백업에서 되살렸어요: 기록 '+p.books.length+'권, 지금 책에 붙은 것 '+merged+'권',3000);
+    if(window.__refreshLib)window.__refreshLib();
+  }catch(_){toast('백업 파일로 읽을 수 없어요')}};
 document.getElementById('myGreet').onclick=()=>{window.__showGreet&&window.__showGreet();
 document.querySelector('#botnav [data-tab="shelf"]')?.click()};
 document.getElementById('mySet').onclick=()=>window.__setSheet&&window.__setSheet();
