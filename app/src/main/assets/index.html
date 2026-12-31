@@ -1211,7 +1211,8 @@ function setSheet(){
   <label>좌우 여백</label>${rng('mx',0,60,4,'px')}
   <label>위아래 여백</label>${rng('my',8,80,4,'px')}</details>`,e=>{
     const t=e.target.closest('button');if(!t)return;
-    if(t.dataset.pre){const p=PRESETS.find(x=>x.id===t.dataset.pre);if(p){applyPreset(p);toast(p.name+' 적용')}}
+    if(t.id==='themeBtn'){window.__toggleTheme();setSheet();return}
+    else if(t.dataset.pre){const p=PRESETS.find(x=>x.id===t.dataset.pre);if(p){applyPreset(p);toast(p.name+' 적용')}}
     else if(t.dataset.al){S.align=t.dataset.al}
     else if(t.dataset.k){S[t.dataset.k]=+t.dataset.v;if(t.dataset.k==='theme'){S.bg=null;S.fg=null}}
     else if(t.dataset.cres){S.bg=null;S.fg=null}
@@ -1227,6 +1228,13 @@ function setSheet(){
   [['cBg','bg'],['cFg','fg']].forEach(([id,k])=>{const el=$(id);if(!el)return;el.addEventListener('input',()=>{S[k]=el.value;applySettings()});el.addEventListener('change',()=>{S[k]=el.value;applySettings();setSheet()})});
 }
 $('setBtn').onclick=setSheet;window.__setSheet=setSheet;
+window.__toggleTheme=function(){
+  const toLight=!document.documentElement.classList.contains('light');
+  if(window.__applyAppTheme)window.__applyAppTheme(toLight?'light':'dark');
+  applyPreset(PRESETS.find(p=>p.id===(toLight?'day':'night')));
+  applySettings();toast(toLight?'주간 모드':'야간 모드');
+};
+$('readThemeBtn').onclick=()=>window.__toggleTheme();
 function clampS(){if(!THEMES[S.theme])S.theme=1;if(S.align!=='left')S.align='justify';const hx=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v:null;S.bg=hx(S.bg);S.fg=hx(S.fg);S.wt=Math.min(700,Math.max(300,Math.round((+S.wt||400)/100)*100));if(S.font===7&&!userFontName)S.font=0;if(!FONTS[S.font])S.font=0;S.size=Math.min(36,Math.max(12,S.size));S.lh=Math.min(2.6,Math.max(1.2,S.lh));S.mx=Math.min(60,Math.max(0,S.mx));S.my=Math.min(80,Math.max(8,S.my));S.ttsRate=Math.min(2,Math.max(1,Math.round((+S.ttsRate||1)*10)/10));S.ttsTalk=S.ttsTalk!==false;if(typeof S.ttsKo!=='string')S.ttsKo='';if(typeof S.ttsJa!=='string')S.ttsJa=''}
 function applySettings(){clampS();LS.set('set',S);if(!B)return;applyTheme();
   if(B.kind==='flow')relayout()
@@ -1352,5 +1360,5 @@ document.getElementById('attNext').onclick=()=>{const n=new Date();n.setDate(1);
 render();setInterval(render,60000);
 window.__applyCols=()=>{const v=localStorage.getItem('libCols')||'3';document.getElementById('books').style.gridTemplateColumns=`repeat(${v},1fr)`};window.__applyCols();document.addEventListener('click',e=>{const b=e.target.closest('[data-cols]');if(!b)return;localStorage.setItem('libCols',b.dataset.cols);window.__applyCols();document.querySelectorAll('[data-cols]').forEach(x=>x.classList.toggle('on',x===b))});
 })();
-</script><script>(()=>{const apply=t=>{document.documentElement.classList.toggle('light',t==='light');localStorage.setItem('appTheme',t);if(window.AndroidTrial&&AndroidTrial.setSystemBars)AndroidTrial.setSystemBars(t==='light'?'#FAF3E8':'#1C1612',t==='light')};apply(localStorage.getItem('appTheme')||'dark');document.addEventListener('click',e=>{if(e.target.id==='themeBtn'||e.target.id==='readThemeBtn')apply(document.documentElement.classList.contains('light')?'dark':'light')});})();</script><script>(()=>{const v=(window.AndroidTrial&&AndroidTrial.getVersion)?AndroidTrial.getVersion():'';if(v){document.querySelectorAll('[data-ver]').forEach(e=>e.textContent='v'+v);const u=document.getElementById('myUpd');if(u)u.textContent='업데이트 확인 · 현재 v'+v}})();</script></body>
+</script><script>(()=>{const apply=t=>{document.documentElement.classList.toggle('light',t==='light');localStorage.setItem('appTheme',t);if(window.AndroidTrial&&AndroidTrial.setSystemBars)AndroidTrial.setSystemBars(t==='light'?'#FAF3E8':'#1C1612',t==='light')};window.__applyAppTheme=apply;apply(localStorage.getItem('appTheme')||'dark');})();</script><script>(()=>{const v=(window.AndroidTrial&&AndroidTrial.getVersion)?AndroidTrial.getVersion():'';if(v){document.querySelectorAll('[data-ver]').forEach(e=>e.textContent='v'+v);const u=document.getElementById('myUpd');if(u)u.textContent='업데이트 확인 · 현재 v'+v}})();</script></body>
 </html>
