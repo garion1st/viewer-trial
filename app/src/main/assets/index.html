@@ -156,8 +156,8 @@ body.tab-home #lib>header,body.tab-home #lib .tools,body.tab-home #lib .legend,b
 #homeAnim{width:100%;height:calc(100dvh - 230px);object-fit:cover;border-radius:18px;transition:opacity .6s;display:block}
 @keyframes homeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 #my button{display:block;width:100%;margin:10px 0;text-align:left}
-#attend{margin:14px 0}#attendPage{margin:0 -14px;padding:10px 4px 96px}#attend .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
-#attend .d{aspect-ratio:1;border:1px solid #343a45;border-radius:8px;position:relative;font-size:11px;padding:2px;color:#9aa3af}
+#attend{margin:14px 0}#attendPage{margin:0 -14px;padding:10px 4px 96px}#attend .cal{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,1fr);gap:3px;height:min(44dvh,380px)}
+#attend .d{cursor:pointer}#attend .d.sel{outline:2px solid var(--accent)}#attend .d{border:1px solid #343a45;border-radius:8px;position:relative;font-size:11px;padding:2px;color:#9aa3af}
 #attend .d img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px}
 #attend .hd{display:flex;align-items:center;gap:8px}#attend .hd h2{flex:1;font-size:16px}
 .badgeLine{display:inline-block;margin-top:6px;background:#e8762b;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
@@ -1418,14 +1418,17 @@ setInterval(()=>{if(document.body.classList.contains('tab-home')&&!document.hidd
 (()=>{let cur=new Date();cur.setDate(1);
 const days=()=>{try{const v=JSON.parse(localStorage.getItem('attendDays')||'{}');return Array.isArray(v)?Object.fromEntries(v.map(k=>[k,0])):v}catch(e){return{}}};
 window.__attendMark=()=>{try{const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');const a=days();if(!(k in a)){a[k]=Math.floor(Math.random()*4);localStorage.setItem('attendDays',JSON.stringify(a))}}catch(e){}};
+let selDay=null;
 function render(){const dm=days(),a=new Set(Object.keys(dm)),y=cur.getFullYear(),m=cur.getMonth(),first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
 let streak=0;const d=new Date();const key=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 if(!a.has(key(d)))d.setDate(d.getDate()-1);while(a.has(key(d))){streak++;d.setDate(d.getDate()-1)}
 let h=`<div class="hd"><button id="attPrev">‹</button><h2>${y}년 ${m+1}월 · 연속 ${streak}일</h2><button id="attNext">›</button></div><div class="cal">`;
 for(let i=0;i<first;i++)h+='<div></div>';
-for(let i=1;i<=last;i++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(i).padStart(2,'0');h+=`<div class="d">${i}${a.has(k)?`<img src="assets/stamp${dm[k]||0}.webp" alt="">`:''}</div>`}
-const tk=key(new Date());const big=a.has(tk)?`<img src="assets/stamp${dm[tk]||0}.webp" style="width:72%;display:block;margin:10px auto;border-radius:16px" alt="오늘 도장">`:'';
+for(let i=1;i<=last;i++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(i).padStart(2,'0');h+=`<div class="d${k===(selDay||key(new Date()))?' sel':''}" data-day="${k}">${i}${a.has(k)?`<img src="assets/stamp${dm[k]||0}.webp" alt="">`:''}</div>`}
+const sk=selDay||key(new Date());
+const big=`<div style="height:min(34dvh,300px);display:flex;align-items:center;justify-content:center">${a.has(sk)?`<img src="assets/stamp${dm[sk]||0}.webp" style="max-width:72%;max-height:100%;border-radius:16px" alt="도장">`:`<p style="color:var(--muted)">${sk} 도장이 없어요</p>`}</div>`;
 document.getElementById('attend').innerHTML=h+'</div>'+big;
+document.querySelectorAll('#attend .d').forEach(el=>el.onclick=()=>{selDay=el.dataset.day;render()});
 document.getElementById('attPrev').onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};
 document.getElementById('attNext').onclick=()=>{const n=new Date();n.setDate(1);if(cur<n){cur.setMonth(cur.getMonth()+1);render()}};}
 render();setInterval(render,60000);
