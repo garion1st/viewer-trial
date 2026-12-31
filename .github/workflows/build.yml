@@ -1,8 +1,10 @@
 name: build
 on:
   push:
+    branches: [main]
     paths-ignore:
       - "**.md"
+      - "update.json"
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,6 +13,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: 판 번호 일치 검사
+        run: |
+          python3 - <<'PY'
+          import json, re, sys
+          u=json.load(open('update.json'))
+          g=open('app/build.gradle').read()
+          code=int(re.search(r'versionCode (\d+)',g).group(1))
+          name=re.search(r"versionName '([^']+)'",g).group(1)
+          if code!=u['versionCode'] or name!=u['versionName']:
+              sys.exit(f"판 번호 불일치: gradle {code}/{name} vs update.json {u['versionCode']}/{u['versionName']}")
+          PY
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
@@ -26,14 +39,27 @@ jobs:
           TRIAL_KEYSTORE_PASSWORD: ${{ secrets.TRIAL_KEYSTORE_PASSWORD }}
           TRIAL_KEY_ALIAS: ${{ secrets.TRIAL_KEY_ALIAS }}
           TRIAL_KEY_PASSWORD: ${{ secrets.TRIAL_KEY_PASSWORD }}
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
-        with: {name: viewer-trial-apk, path: app/build/outputs/apk/debug/*.apk}
+        with: {name: viewer-trial-apk, path: app/build/outputs/apk/release/*.apk}
       - name: 릴리스 자동 등록
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/*.apk viewer.apk
+          cp app/build/outputs/apk/release/*.apk viewer.apk
           sha256sum viewer.apk > SHA256SUMS.txt
           V=$(python3 -c "import json;print(json.load(open('update.json'))['versionName'])")
           gh release create "v$V" viewer.apk SHA256SUMS.txt --title "v$V" --notes "자동 빌드"
+      - name: update.json에 sha256 적기
+        run: |
+          python3 - <<'PY'
+          import json, hashlib
+          u=json.load(open('update.json'))
+          u['sha256']=hashlib.sha256(open('viewer.apk','rb').read()).hexdigest()
+          json.dump(u,open('update.json','w'),separators=(',',':'))
+          PY
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add update.json
+          git commit -m "update.json sha256" || exit 0
+          git push
