@@ -214,7 +214,7 @@ html.light #botnav{background:#FFFFFF!important}
 #my .opts button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 
 /* 3.0.16: 설정 탭 큰 귤이 먼저 */
-#lib #my{display:flex!important;flex-direction:column}
+body.tab-my #lib #my{display:flex!important;flex-direction:column}
 #my h1{order:0;font-size:26px;margin:4px 0 10px}
 #my img{order:1;height:calc(100dvh - 300px)!important;object-position:top;border-radius:18px;margin:0 0 14px!important;width:100%!important}
 #my>*:not(h1):not(img){order:2}
@@ -447,7 +447,7 @@ async function scanEpubSeries(){ // 예전에 넣은 epub도 한 번씩 훑기 (
 let openGroups=new Set(LS.get('openGroups',[]));
 let seriesPage=null; // 디자인 v3: 시리즈 페이지(권 격자). null=서재 메인
 $('greetClose').onclick=()=>{window.__greetClosed=true;updGreet()};
-window.__showGreet=()=>{window.__greetClosed=false;updGreet()}; // 닫기는 이번 실행만, 다음에 켜면 다시 나옴
+window.__showGreet=()=>{window.__greetClosed=false;if(window.__cancelMode)window.__cancelMode();seriesPage=null;initGreet();refreshLib()}; // 닫기는 이번 실행만, 다음에 켜면 다시 나옴
 $('seriesBack').onclick=()=>{seriesPage=null;refreshLib()};
 
 /* ---------- 디자인 v3: 표지 썸네일 ----------
