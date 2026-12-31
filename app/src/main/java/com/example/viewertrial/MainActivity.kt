@@ -197,6 +197,8 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun setSystemBars(hex: String, lightIcons: Boolean) { runOnUiThread { try { val c = android.graphics.Color.parseColor(hex); window.statusBarColor = c; window.navigationBarColor = c; val flag = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS; window.insetsController?.setSystemBarsAppearance(if (lightIcons) flag else 0, flag) } catch (_: Exception) {} } }
         @JavascriptInterface
+        fun getVersion(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
+        @JavascriptInterface
         fun checkUpdate() = checkUpdate(false)
 
         fun checkUpdate(silent: Boolean) {

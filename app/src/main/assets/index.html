@@ -189,27 +189,36 @@ body,#lib{background:var(--bg)!important;color:var(--ink)!important}
 #botnav{background:#100D0B!important;border-top:2px solid var(--hair)!important}
 html.light #botnav{background:#FFFFFF!important}
 #botnav button.on{background:var(--accent)!important;color:#fff!important;font-weight:700}
+
+/* 3.0.12: 헤더 범례, 홈 리디자인 */
+#lib h1{flex:none}
+#libLegend{margin:0;gap:6px;font-size:10px;flex-wrap:nowrap;white-space:nowrap}
+#hNorm button{white-space:nowrap;padding:0 10px}
+#searchBtn{padding:0 10px}
+#home h1{font-family:serif;font-size:36px;margin:10px 0 2px;letter-spacing:-.5px}
+.homeSub{margin:0 0 14px;color:var(--sub);font-size:15px}
+.homeSub .ver{font-size:12px;opacity:.75;margin-left:6px}
+#homeAnim{height:calc(100dvh - 310px)}
 </style>
 </head>
 <body>
 <section id="lib">
-  <header id="hNorm"><h1>내 서재</h1><button id="moveBtn">순서</button><button id="selBtn">선택</button></header>
+  <header id="hNorm"><h1>책장</h1><p class="legend" id="libLegend"><span><i style="background:var(--red)"></i>최근</span><span><i style="background:var(--green)"></i>읽는 중</span><span><i style="background:var(--blue)"></i>다 읽음</span></p><span style="flex:1"></span><button id="searchBtn" aria-label="검색">🔍</button><button id="moveBtn">순서</button><button id="selBtn">선택</button></header>
   <header id="hSel" class="hide"><h1 id="selCount">0권 선택</h1><button id="selAll">전체 선택</button><button id="selCancel">취소</button></header>
   <input type="file" id="file" class="hide" multiple accept=".txt,.epub,.pdf,text/plain,application/epub+zip,application/pdf">
   <input type="file" id="fontFile" class="hide" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,application/x-font-ttf,application/x-font-otf,application/octet-stream">
   <div id="greet" class="hide"><img id="greetImg" alt="소녀의 인사"><button id="greetClose" aria-label="인사 닫기">×</button></div>
   <div id="seriesHead" class="hide"><button id="seriesBack">← 서재</button><h2 id="seriesTitle"></h2></div>
-  <div class="tools"><input type="search" id="q" placeholder="제목 검색"><select id="sort" aria-label="정렬"><option value="manual">내 순서</option><option value="recent">최근 읽음</option><option value="name">이름</option><option value="added">추가일</option><option value="size">크기</option></select></div>
-  <p class="legend"><span><i style="background:var(--red)"></i>최근</span><span><i style="background:var(--green)"></i>읽는 중</span><span><i style="background:var(--blue)"></i>다 읽음</span></p>
+  <div class="tools hide" id="searchRow"><input type="search" id="q" placeholder="제목 검색"></div>
   <ul id="books"></ul>
   <p class="empty hide" id="empty">아직 책이 없어요.<br>'가져오기'로 txt · epub · pdf 파일을 넣어 주세요.</p>
   <div id="selbar" class="hide"><button data-sa="done">다 읽음</button><button data-sa="undone">다 읽음 해제</button><button data-sa="reset">처음부터</button><button data-sa="del" style="color:var(--red)">삭제</button></div>
   <p class="legend" id="syncst">백업: 연결 중…</p>
   
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
-<div id="home"><h1>귤이의 책방 <small style="font-size:13px;color:#9aa3af">v3.0.10</small></h1><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"><p class="legend">오늘도 한 권 어때?</p></div>
-<div id="my"><h1>마이</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer">귤이의 책방 v3.0.10</p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 390px);object-fit:cover;display:block"></div>
-<div id="attendPage"><h1>출석부</h1><div id="attend"></div></div><nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="attend">출석</button><button data-tab="my">마이</button></nav></section>
+<div id="home"><h1>귤이의 책방</h1><p class="homeSub">오늘도 한 권 어때? <span class="ver" data-ver></span></p><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"></div>
+<div id="my"><h1>설정</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer">귤이의 책방 <span data-ver></span></p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 440px);object-fit:cover;display:block"></div>
+<div id="attendPage"><h1>출석부</h1><div id="attend"></div></div><nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="attend">출석부</button><button data-tab="my">설정</button></nav></section>
 
 <section id="reader" class="hide">
   <div id="stage"><div id="flow"></div></div>
@@ -506,7 +515,7 @@ function bookLi(m,recentId,inGroup,volTxt){
 }
 async function refreshLib(){
   metas=await allMeta();
-  const q=$('q').value.trim().toLowerCase(),sort=$('sort').value;
+  const q=$('q').value.trim().toLowerCase(),sort=window.__libSort||'recent';
   let list=metas.filter(m=>(!q||m.name.toLowerCase().includes(q))&&(window.__libFilter==='done'?m.done:window.__libFilter==='reading'?(!m.done&&m.prog>0):true));
   const k={recent:m=>-(m.last||0),name:m=>m.name,added:m=>-m.added,size:m=>-m.size}[sort];
   list.sort((a,b)=>{const x=k(a),y=k(b);return typeof x==='string'?x.localeCompare(y,'ko',{numeric:true}):x-y});
@@ -519,7 +528,7 @@ async function refreshLib(){
   if(seriesPage&&!inSeries&&!q)seriesPage=null;
   $('seriesHead').classList.toggle('hide',!inSeries);
   $('q').classList.toggle('hide',!!inSeries); // 그룹 안(2단계)에서는 권수 순서대로라 검색·정렬·순서·선택 숨김
-  $('sort').classList.toggle('hide',!!inSeries);
+  $('searchBtn').classList.toggle('hide',!!inSeries);
   $('moveBtn').classList.toggle('hide',!!inSeries);
   $('selBtn').classList.toggle('hide',!!inSeries);
   if(inSeries){ // 시리즈 페이지: 권 표지 격자
@@ -1224,14 +1233,14 @@ $('fontFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
   try{const buf=await f.arrayBuffer();const rec={name:f.name.replace(/\.(ttf|otf|woff2?)$/i,''),buf};
     if(!await loadUserFont(rec)){toast('이 파일은 글꼴로 읽을 수 없어요');return}
     await put('files','__userfont',rec);S.font=7;applySettings();if($('sheet')&&!$('sheet').classList.contains('hide'))setSheet();toast('내 폰트 적용: '+rec.name)}catch(err){toast('글꼴 넣기 실패')}};
-$('q').oninput=refreshLib;$('sort').onchange=()=>{LS.set('sort',$('sort').value);refreshLib()};
+$('q').oninput=refreshLib;$('searchBtn').onclick=()=>{const r=$('searchRow'),open=r.classList.toggle('hide');if(open){$('q').value='';refreshLib()}else $('q').focus()};
 $('books').addEventListener('click',e=>{const gr=e.target.closest('[data-grp]');if(gr){if(lpFired){lpFired=false;return}const key=gr.dataset.grp;
     if(selMode){const ids=groupIds(key),all=ids.every(i=>sel.has(i));ids.forEach(i=>all?sel.delete(i):sel.add(i));resetDel();return refreshLib()}
     seriesPage=key;return refreshLib()}
   const o=e.target.closest('[data-id]');if(o&&lpFired){lpFired=false;return}if(o)return selMode?toggleSel(o.dataset.id):openBook(o.dataset.id);const m=e.target.closest('[data-more]');if(m)moreMenu(m.dataset.more)});
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)importFiles([...e.dataTransfer.files])});
-(async()=>{$('sort').value=LS.get('sort','recent');idb=await openDB();if(!idb)$('nostore').classList.remove('hide');
+(async()=>{window.__libSort=LS.get('sort','recent');idb=await openDB();if(!idb)$('nostore').classList.remove('hide');
   try{await loadUserFont(await get('files','__userfont'))}catch(e){}clampS();
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   if(location.hash==='#read')history.replaceState(null,'',location.pathname+location.search);initGreet();await refreshLib();
@@ -1292,7 +1301,7 @@ document.getElementById("updBtn")?.addEventListener("click",()=>{if(window.__upd
 (()=>{let drag=null;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]');if(!h)return;e.preventDefault();drag={li:h.closest('li'),key:h.dataset.drag};drag.li.classList.add('dragging')});
 document.addEventListener('pointermove',e=>{if(!drag)return;const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('#books li');if(el&&el!==drag.li){const r=el.getBoundingClientRect();el.parentNode.insertBefore(drag.li,e.clientY<r.top+r.height/2?el:el.nextSibling)}});
-document.addEventListener('pointerup',()=>{if(!drag)return;drag.li.classList.remove('dragging');const ord=[...document.querySelectorAll('#books [data-drag]')].map(x=>x.dataset.drag);try{localStorage.setItem('libOrder',JSON.stringify(ord))}catch(_){}const so=document.getElementById('sort');if(so)so.value='manual';drag=null});
+document.addEventListener('pointerup',()=>{if(!drag)return;drag.li.classList.remove('dragging');const ord=[...document.querySelectorAll('#books [data-drag]')].map(x=>x.dataset.drag);try{localStorage.setItem('libOrder',JSON.stringify(ord))}catch(_){}window.__libSort='manual';try{localStorage.setItem('sort','manual')}catch(_){}drag=null});
 })();
 </script><script>
 document.getElementById('moveBtn').onclick=e=>{document.body.classList.toggle('moveMode');e.target.textContent=document.body.classList.contains('moveMode')?'완료':'순서'};
@@ -1323,5 +1332,5 @@ document.getElementById('attNext').onclick=()=>{const n=new Date();n.setDate(1);
 render();setInterval(render,60000);
 window.__applyCols=()=>{const v=localStorage.getItem('libCols')||'3';document.getElementById('books').style.gridTemplateColumns=`repeat(${v},1fr)`};window.__applyCols();document.addEventListener('click',e=>{const b=e.target.closest('[data-cols]');if(!b)return;localStorage.setItem('libCols',b.dataset.cols);window.__applyCols();document.querySelectorAll('[data-cols]').forEach(x=>x.classList.toggle('on',x===b))});
 })();
-</script><script>(()=>{const apply=t=>{document.documentElement.classList.toggle('light',t==='light');localStorage.setItem('appTheme',t);if(window.AndroidTrial&&AndroidTrial.setSystemBars)AndroidTrial.setSystemBars(t==='light'?'#FAF3E8':'#1C1612',t==='light')};apply(localStorage.getItem('appTheme')||'dark');document.addEventListener('click',e=>{if(e.target.id==='themeBtn'||e.target.id==='readThemeBtn')apply(document.documentElement.classList.contains('light')?'dark':'light')});})();</script></body>
+</script><script>(()=>{const apply=t=>{document.documentElement.classList.toggle('light',t==='light');localStorage.setItem('appTheme',t);if(window.AndroidTrial&&AndroidTrial.setSystemBars)AndroidTrial.setSystemBars(t==='light'?'#FAF3E8':'#1C1612',t==='light')};apply(localStorage.getItem('appTheme')||'dark');document.addEventListener('click',e=>{if(e.target.id==='themeBtn'||e.target.id==='readThemeBtn')apply(document.documentElement.classList.contains('light')?'dark':'light')});})();</script><script>(()=>{const v=(window.AndroidTrial&&AndroidTrial.getVersion)?AndroidTrial.getVersion():'';if(v){document.querySelectorAll('[data-ver]').forEach(e=>e.textContent='v'+v);const u=document.getElementById('myUpd');if(u)u.textContent='업데이트 확인 · 현재 v'+v}})();</script></body>
 </html>
