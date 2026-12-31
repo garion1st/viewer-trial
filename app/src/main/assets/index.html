@@ -205,6 +205,13 @@ html.light #botnav{background:#FFFFFF!important}
 .sheet.confirm .cfAct{color:#3d2c1e}
 .sheet.confirm .cfAct.upd{color:#fff}
 .sheet.confirm .cfAct.danger{color:#c0392b}
+
+/* 3.0.15: 설정 탭 목록 */
+.myLab{margin:18px 0 8px;font-size:12px;color:var(--muted)}
+.myInfo{margin:0 0 4px;font-size:14px;color:var(--sub)}
+#my .opts{display:flex;gap:8px}
+#my .opts button{flex:1;text-align:center;margin:0}
+#my .opts button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 </style>
 </head>
 <body>
@@ -223,7 +230,12 @@ html.light #botnav{background:#FFFFFF!important}
   
   <p class="legend hide" id="nostore">이 브라우저에서는 저장소를 쓸 수 없어서, 가져온 책은 이 화면을 닫으면 사라져요.</p>
 <div id="home"><h1>귤이의 책방</h1><p class="homeSub">오늘도 한 권 어때? <span class="ver" data-ver></span></p><img id="homeAnim" src="assets/home/winter-1.webp" alt="귤이"></div>
-<div id="my"><h1>설정</h1><button id="myImport">책 가져오기</button><button id="mySet">설정</button><button id="myUpd">업데이트 확인</button><p class="legend" id="myVer">귤이의 책방 <span data-ver></span></p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 440px);object-fit:cover;display:block"></div>
+<div id="my"><h1>설정</h1><button id="myImport">책 가져오기</button><button id="mySet">보기 설정</button><button id="myUpd">업데이트 확인</button>
+<p class="myLab">책장 열 수</p><div class="opts" id="myCols"></div>
+<p class="myLab">서재 정보</p><p class="myInfo" id="myLib">-</p>
+<p class="myLab">백업 상태</p><p class="myInfo" id="mySync">백업: 연결 중…</p>
+<button id="myGreet">배너 다시 보기</button>
+<p class="myInfo" id="myVer">귤이의 책방 <span data-ver></span></p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 440px);object-fit:cover;display:block"></div>
 <div id="attendPage"><h1>출석부</h1><div id="attend"></div></div><nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="attend">출석부</button><button data-tab="my">설정</button></nav></section>
 
 <section id="reader" class="hide">
@@ -318,7 +330,7 @@ async function syncOne(k,m0){ // 서버 것을 먼저 읽어 합친 뒤, 올릴 
 }
 /* keys = 이번에 바꾼 조각(posAt·doneAt·seriesAt·bmAt). 빈 목록이면 마지막 읽은 때만 바뀐 것 — 열기만으로는 시각을 안 올림 */
 async function saveMeta(m,keys,now){markRec(m,keys);await put('meta',m.id,m);push(m,now)}
-function setSync(t){syncState=t;const el=$('syncst');if(el)el.textContent='백업: '+t}
+function setSync(t){syncState=t;const el=$('syncst');if(el)el.textContent='백업: '+t;const m=$('mySync');if(m)m.textContent='백업: '+t}
 async function initSync(){
   const to=setTimeout(()=>{if(!rcol)setSync('연결 안 됨')},10000);
   try{
@@ -428,7 +440,8 @@ async function scanEpubSeries(){ // 예전에 넣은 epub도 한 번씩 훑기 (
 }
 let openGroups=new Set(LS.get('openGroups',[]));
 let seriesPage=null; // 디자인 v3: 시리즈 페이지(권 격자). null=서재 메인
-$('greetClose').onclick=()=>{window.__greetClosed=true;updGreet()}; // 닫기는 이번 실행만, 다음에 켜면 다시 나옴
+$('greetClose').onclick=()=>{window.__greetClosed=true;updGreet()};
+window.__showGreet=()=>{window.__greetClosed=false;updGreet()}; // 닫기는 이번 실행만, 다음에 켜면 다시 나옴
 $('seriesBack').onclick=()=>{seriesPage=null;refreshLib()};
 
 /* ---------- 디자인 v3: 표지 썸네일 ----------
@@ -521,6 +534,7 @@ function bookLi(m,recentId,inGroup,volTxt){
 }
 async function refreshLib(){
   metas=await allMeta();
+  const ml=$('myLib');if(ml)ml.textContent=`책 ${metas.length}권 · ${fmtSize(metas.reduce((a,m)=>a+(m.size||0),0))}`;
   const q=$('q').value.trim().toLowerCase(),sort=window.__libSort||'recent';
   let list=metas.filter(m=>(!q||m.name.toLowerCase().includes(q))&&(window.__libFilter==='done'?m.done:window.__libFilter==='reading'?(!m.done&&m.prog>0):true));
   const k={recent:m=>-(m.last||0),name:m=>m.name,added:m=>-m.added,size:m=>-m.size}[sort];
@@ -1204,7 +1218,7 @@ function setSheet(){
   openSheet(`<h2>보기 설정<button data-close>닫기</button></h2>
   <label>독서 프리셋</label><div class="opts">${PRESETS.map(p=>`<button data-pre="${p.id}" class="${presetOn(p)?'on':''}"><span style="display:inline-block;padding:0 6px;border-radius:4px;margin-right:6px;background:${p.bg};color:${p.fg};border:1px solid #555">가</span>${p.name}</button>`).join('')}</div>
   <p style="margin:4px 0 0;color:var(--sub);font-size:13px">배경·글자색·Pretendard·굵기(주간 500·야간 700)·줄 간격 1.7·왼쪽 정렬을 한 번에 바꿔요. 글자 크기·여백은 그대로 둬요.</p>
-  <label>주야 모드</label><div class="opts"><button id="themeBtn">웜 다크 / 크림 라이트</button></div><label>책장 열 수</label><div class="opts">${[1,2,3,4,5].map(n=>`<button data-cols="${n}" class="${(localStorage.getItem('libCols')||'3')==n?'on':''}">${n}열</button>`).join('')}</div>
+
   <details><summary>글자 조정</summary><label>정렬</label><div class="opts"><button data-al="justify" class="${S.align==='justify'?'on':''}">양쪽 정렬</button><button data-al="left" class="${S.align==='left'?'on':''}">왼쪽 정렬</button></div>
   <label>글자 크기</label>${rng('size',12,36,1,'px')}
   <label>줄 간격</label>${rng('lh',1.2,2.6,0.1,'')}
@@ -1338,6 +1352,10 @@ document.getElementById('botnav').addEventListener('click',e=>{const b=e.target.
 (()=>{const nav=document.getElementById('botnav');
 nav.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.body.className=document.body.className.replace(/tab-\w+/g,'').trim();if(b.dataset.tab!=='shelf')document.body.classList.add('tab-'+b.dataset.tab);nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
 document.getElementById('myImport').onclick=()=>window.__import&&window.__import();
+(()=>{const c=document.getElementById('myCols');const cur=localStorage.getItem('libCols')||'3';
+c.innerHTML=[1,2,3,4,5].map(n=>`<button data-cols="${n}" class="${cur==n?'on':''}">${n}열</button>`).join('');})();
+document.getElementById('myGreet').onclick=()=>{window.__showGreet&&window.__showGreet();
+document.querySelector('#botnav [data-tab="shelf"]')?.click()};
 document.getElementById('mySet').onclick=()=>window.__setSheet&&window.__setSheet();
 document.getElementById('myUpd').onclick=()=>{if(window.__updConfirm)window.__updConfirm();else if(window.AndroidTrial&&AndroidTrial.checkUpdate)AndroidTrial.checkUpdate();else alert('앱에서만 업데이트할 수 있어요')};
 const frames=[1,2,3,4,5,6,7,8,9,10,11,12].map(n=>'assets/home/winter-'+n+'.webp');let fi=0;
