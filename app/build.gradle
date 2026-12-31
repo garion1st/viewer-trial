@@ -14,13 +14,10 @@ android {
     }
     signingConfigs {
         fixed {
-            def ksFile = new File(buildDir, 'viewer.keystore')
-            ksFile.parentFile.mkdirs()
-            ksFile.bytes = new File(rootDir, 'viewer.keystore.b64').text.trim().decodeBase64()
-            storeFile ksFile
-            storePassword 'viewer123'
-            keyAlias 'viewer'
-            keyPassword 'viewer123'
+            storeFile file(System.getenv('TRIAL_KEYSTORE_PATH'))
+            storePassword System.getenv('TRIAL_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('TRIAL_KEY_ALIAS')
+            keyPassword System.getenv('TRIAL_KEY_PASSWORD')
         }
     }
     buildTypes {
