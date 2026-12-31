@@ -9,8 +9,8 @@ android {
         applicationId 'com.example.viewertrial'
         minSdk 26
         targetSdk 34
-        versionCode 56
-        versionName '3.0.18'
+        versionCode 57
+        versionName '3.0.19'
     }
     signingConfigs {
         fixed {

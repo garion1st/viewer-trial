@@ -240,7 +240,7 @@ body.tab-my #lib #my{display:flex!important;flex-direction:column}
 <p class="myLab">책장 열 수</p><div class="opts" id="myCols"></div>
 <p class="myLab">서재 정보</p><p class="myInfo" id="myLib">-</p>
 <p class="myLab">백업 상태</p><p class="myInfo" id="mySync">백업: 연결 중…</p>
-<button id="myGreet">배너 다시 보기</button><button id="myRestore">백업에서 되살리기</button><button id="myBackupDir">백업 폴더 바꾸기</button><input type="file" id="restoreFile" class="hide" accept=".json,application/json">
+<button id="myGreet">배너 다시 보기</button><button id="myRestore">백업에서 되살리기</button><button id="myBackupDir">백업 폴더 바꾸기</button><button id="myBackupNow">지금 백업</button><input type="file" id="restoreFile" class="hide" accept=".json,application/json">
 <p class="myInfo" id="myVer">귤이의 책방 <span data-ver></span></p><img src="assets/my.webp" alt="귤이" style="width:calc(100% + 32px);margin:18px -16px 0;height:calc(100dvh - 440px);object-fit:cover;display:block"></div>
 <div id="attendPage"><h1>출석부</h1><div id="attend"></div></div><nav id="botnav"><button data-tab="home">홈</button><button data-tab="shelf" class="on">책장</button><button data-tab="attend">출석부</button><button data-tab="my">설정</button></nav></section>
 
@@ -558,6 +558,7 @@ async function refreshLib(){
   $('q').classList.toggle('hide',!!inSeries); // 그룹 안(2단계)에서는 권수 순서대로라 검색·정렬·순서·선택 숨김
   $('searchBtn').classList.toggle('hide',!!inSeries);
   $('recentBtn').classList.toggle('hide',inSeries||sort!=='manual');
+  $('libLegend').style.display=(!inSeries&&sort==='manual')?'none':'';
   $('moveBtn').classList.toggle('hide',!!inSeries);
   $('selBtn').classList.toggle('hide',!!inSeries);
   if(inSeries){ // 시리즈 페이지: 권 표지 격자
@@ -645,7 +646,7 @@ async function importFiles(files){
       await put('meta',id,nm);makeThumb(nm,buf).then(()=>{if(!B)refreshLib()}).catch(()=>{thumbCache.set(id,null)})}
     catch(e){failed++;toast(f.name+' 가져오기 실패');}
   }
-  const msgs=[];if(failed)msgs.push('실패 '+failed+'권');if(dup)msgs.push('이미 있는 책 '+dup+'권 건너뜀');if(restored)msgs.push('백업에서 위치 복원 '+restored+'권');if(msgs.length)toast(msgs.join(' · '),2500);
+  const msgs=[];if(failed)msgs.push('실패 '+failed+'권');if(dup)msgs.push('이미 있는 책 '+dup+'권 건너뜀');if(restored)msgs.push('백업에서 위치 복원 '+restored+'권');toast(files.length+'권 가져왔어요'+(msgs.length?' · '+msgs.join(' · '):''),2500);
   refreshLib();
 }
 function seriesSheet(m){
@@ -831,6 +832,7 @@ let pendingHash=false;
 function readHash(){if(location.hash==='#read')return;const ua=navigator.userActivation;if(ua&&!ua.isActive){pendingHash=true;return}pendingHash=false;location.hash='read'}
 ['pointerup','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(pendingHash&&B){pendingHash=false;if(location.hash!=='#read')location.hash='read'}},true));
 function closeBook(){try{setTimeout(()=>trialBackup("close"),300)}catch(e){}
+  if(document.fullscreenElement){fsOurExit=true;document.exitFullscreen().catch(()=>{})}
   disarmBackWatch();ttsStop();
   openJob++;if(B)savePos();dropBook();
   wake(false);LS.set('reading',null);toLib();closeSheet();refreshLib();
@@ -1257,10 +1259,10 @@ function setSheet(){
   [['cBg','bg'],['cFg','fg']].forEach(([id,k])=>{const el=$(id);if(!el)return;el.addEventListener('input',()=>{S[k]=el.value;applySettings()});el.addEventListener('change',()=>{S[k]=el.value;applySettings();setSheet()})});
 }
 $('setBtn').onclick=setSheet;window.__setSheet=setSheet;
-window.__toggleTheme=function(){
+window.__toggleTheme=function(){const keepLh=S.lh,keepAlign=S.align;
   const toLight=!document.documentElement.classList.contains('light');
   if(window.__applyAppTheme)window.__applyAppTheme(toLight?'light':'dark');
-  applyPreset(PRESETS.find(p=>p.id===(toLight?'day':'night')));
+  applyPreset(PRESETS.find(p=>p.id===(toLight?'day':'night')));S.lh=keepLh;S.align=keepAlign;
   applySettings();toast(toLight?'주간 모드':'야간 모드');
 };
 $('readThemeBtn').onclick=()=>window.__toggleTheme();
@@ -1303,8 +1305,9 @@ async function trialBackup(reason){
     if(!window.AndroidTrial||!window.AndroidTrial.saveBackup)return;
     const metasNow=await allMeta();
     if(!metasNow.length)return; // 책 0권 백업으로 옛 백업을 밀어내지 않음
+    const recCount=new Set([...metasNow.map(m=>bkKey(m)),...Object.keys(recStore())]).size;
     const lastCount=LS.get('trialBackupCount',0);
-    if(lastCount>10&&metasNow.length<lastCount/2&&reason!=='manual'){setSync('책 수가 크게 줄어 백업을 멈췄어요');return}
+    if(lastCount>10&&recCount<lastCount/2&&reason!=='manual'){setSync('기록이 크게 줄어 백업을 멈췄어요');return}
     const byKey=new Map(metasNow.map(m=>[bkKey(m),{key:bkKey(m),...rbody(m)}]));
     for(const [k,v] of Object.entries(recStore()))if(!byKey.has(k))byKey.set(k,{key:k,...v});
     const books=[...byKey.values()];
@@ -1315,13 +1318,15 @@ async function trialBackup(reason){
     const hs=String(hash);
     if(hs===lastBackupHash&&reason!=='manual')return;
     const payload={app:'viewer-trial',version:1,reason:reason||'',exportedAt:new Date().toISOString(),settings:S,books,...extra};
-    window.__pendingBackupHash=hs;window.__pendingBackupCount=metasNow.length;
+    window.__pendingBackupHash=hs;window.__pendingBackupCount=recCount;
     window.AndroidTrial.saveBackup(JSON.stringify(payload));
   }catch(e){}
 }
 window.__trialBackup=trialBackup;
 window.__restoreBackup=async function(f){
-  try{const p=JSON.parse(await f.text());if(p.app!=='viewer-trial'||!Array.isArray(p.books))throw 0;
+  let p;try{p=JSON.parse(await f.text())}catch(_){toast('백업 파일로 읽을 수 없어요');return}
+  if(p.app!=='viewer-trial'||!Array.isArray(p.books)){toast('백업 파일 형식이 아니에요');return}
+  try{
     const store=recStore();let merged=0;
     const metasNow=await allMeta();const byKey=new Map(metasNow.map(m=>[bkKey(m),m]));
     for(const b of p.books){if(!b.key)continue;const old=store[b.key];const rec={...b};delete rec.key;
@@ -1329,13 +1334,14 @@ window.__restoreBackup=async function(f){
       const m=byKey.get(b.key);if(m&&mergeRec(m,store[b.key]).got){await put('meta',m.id,m);merged++}}
     LS.set('recStore',store);
     if(p.settings){Object.assign(S,p.settings);LS.set('set',S)}
-    if(p.attendDays)localStorage.setItem('attendDays',JSON.stringify(p.attendDays));
+    if(p.attendDays){const cur=LS.get('attendDays',{});localStorage.setItem('attendDays',JSON.stringify({...p.attendDays,...cur}))}
     if(p.libCols)localStorage.setItem('libCols',p.libCols);
     if(p.appTheme)localStorage.setItem('appTheme',p.appTheme);
     if(p.libOrder)LS.set('libOrder',p.libOrder);
     toast('백업에서 되살렸어요: 기록 '+p.books.length+'권, 지금 책에 붙은 것 '+merged+'권',3000);
-    refreshLib();
-  }catch(_){toast('백업 파일로 읽을 수 없어요')}};
+    document.documentElement.classList.toggle('light',(p.appTheme||localStorage.getItem('appTheme'))==='light');
+    applySettings();refreshLib();
+  }catch(err){toast('되살리기 중 오류: '+(err&&err.message||err))}};
 
 window.__updConfirm=function(){confirmSheet({kind:'upd',title:'업데이트를 확인할까요?',body:'새 버전이 있으면 서재를 새 모습으로 바꿀 수 있어요.',action:'업데이트',cancel:'나중에',
   onOk:async()=>{if(window.AndroidTrial&&AndroidTrial.checkUpdate)AndroidTrial.checkUpdate();else toast('앱에서만 업데이트할 수 있어요')}})};
@@ -1394,24 +1400,10 @@ nav.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)re
 document.getElementById('myImport').onclick=()=>window.__import&&window.__import();
 (()=>{const c=document.getElementById('myCols');const cur=localStorage.getItem('libCols')||'3';
 c.innerHTML=[1,2,3,4,5].map(n=>`<button data-cols="${n}" class="${cur==n?'on':''}">${n}열</button>`).join('');})();
+document.getElementById('myBackupNow').onclick=()=>{window.__trialBackup&&window.__trialBackup('manual')};
 document.getElementById('myBackupDir').onclick=()=>{if(window.AndroidTrial&&AndroidTrial.changeBackupFolder)AndroidTrial.changeBackupFolder();else alert('앱에서만 바꿀 수 있어요')};
 document.getElementById('myRestore').onclick=()=>document.getElementById('restoreFile').click();
-document.getElementById('restoreFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const p=JSON.parse(await f.text());if(p.app!=='viewer-trial'||!Array.isArray(p.books))throw 0;
-    const store=recStore();let merged=0;
-    const metasNow=await allMeta();const byKey=new Map(metasNow.map(m=>[bkKey(m),m]));
-    for(const b of p.books){if(!b.key)continue;const old=store[b.key];const rec={...b};delete rec.key;
-      if(old){const tmp={...old};mergeRec(tmp,rec);store[b.key]=rbody(tmp)}else store[b.key]=rec;
-      const m=byKey.get(b.key);if(m&&mergeRec(m,store[b.key]).got){await put('meta',m.id,m);merged++}}
-    LS.set('recStore',store);
-    if(p.settings){Object.assign(S,p.settings);LS.set('set',S)}
-    if(p.attendDays)localStorage.setItem('attendDays',JSON.stringify(p.attendDays));
-    if(p.libCols)localStorage.setItem('libCols',p.libCols);
-    if(p.appTheme)localStorage.setItem('appTheme',p.appTheme);
-    if(p.libOrder)LS.set('libOrder',p.libOrder);
-    toast('백업에서 되살렸어요: 기록 '+p.books.length+'권, 지금 책에 붙은 것 '+merged+'권',3000);
-    if(window.__refreshLib)window.__refreshLib();
-  }catch(_){toast('백업 파일로 읽을 수 없어요')}};
+document.getElementById('restoreFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&window.__restoreBackup)window.__restoreBackup(f)};
 document.getElementById('myGreet').onclick=()=>{window.__showGreet&&window.__showGreet();
 document.querySelector('#botnav [data-tab="shelf"]')?.click()};
 document.getElementById('mySet').onclick=()=>window.__setSheet&&window.__setSheet();

@@ -182,8 +182,10 @@ class MainActivity : Activity() {
                         Intent.FLAG_GRANT_READ_URI_PERMISSION or
                             Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                     prefs.edit().putString(KEY_TREE, uri.toString()).apply()
-                    pendingBackup?.let { writeBackup(uri, it) }
+                    val pending = pendingBackup
                     pendingBackup = null
+                    if (pending != null) writeBackup(uri, pending)
+                    else webView.evaluateJavascript("window.__trialBackup&&window.__trialBackup('manual')", null)
                 } else {
                     pendingBackup = null
                     toast("백업 폴더를 고르지 않아 백업 파일을 쓰지 않았어요")
@@ -253,7 +255,6 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun changeBackupFolder() {
             runOnUiThread {
-                prefs.edit().remove(KEY_TREE).apply()
                 pendingBackup = null
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
@@ -289,16 +290,30 @@ class MainActivity : Activity() {
                 val docId = DocumentsContract.getTreeDocumentId(treeUri)
                 val dirUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
                 val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-                // 같은 날 파일이 있으면 지우고 새로 쓴다 (하루 1개, 7일 보관)
+                // 같은 날 옛 파일 확인: 기록이 더 많으면 덮지 않는다
+                var oldUri: Uri? = null
                 val childrenUri0 = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
                 contentResolver.query(childrenUri0, arrayOf(
                     DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                     DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
                     while (cursor.moveToNext()) {
                         if (cursor.getString(1) == "viewer-backup-$stamp.json") {
-                            try { DocumentsContract.deleteDocument(contentResolver,
-                                DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0))) } catch (_: Exception) {}
+                            oldUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0))
                         }
+                    }
+                }
+                if (oldUri != null) {
+                    val oldText = try {
+                        contentResolver.openInputStream(oldUri!!)?.bufferedReader()?.readText() ?: ""
+                    } catch (_: Exception) { "" }
+                    val oldCount = oldText.split("\"key\"").size - 1
+                    val newCount = json.split("\"key\"").size - 1
+                    if (oldCount > newCount) {
+                        runOnUiThread {
+                            toast("기존 백업 기록이 더 많아 덮지 않았어요. 되살리기를 확인해 주세요")
+                            webView.evaluateJavascript("window.__backupResult&&window.__backupResult(false,'기존 백업 기록이 더 많음')", null)
+                        }
+                        return@Thread
                     }
                 }
                 val fileUri = DocumentsContract.createDocument(
@@ -308,6 +323,9 @@ class MainActivity : Activity() {
                 contentResolver.openOutputStream(fileUri)?.use { out ->
                     out.write(json.toByteArray(Charsets.UTF_8))
                 } ?: throw IllegalStateException("파일을 열지 못함")
+                if (oldUri != null && oldUri != fileUri) {
+                    try { DocumentsContract.deleteDocument(contentResolver, oldUri!!) } catch (_: Exception) {}
+                }
                 pruneBackups(treeUri, docId)
                 runOnUiThread { webView.evaluateJavascript("window.__backupResult&&window.__backupResult(true,'')", null) }
             } catch (e: Exception) {
