@@ -306,7 +306,7 @@ function drawColor(){ // 책을 열 때만 부름. 오늘 이미 뽑았으면 �
 }
 const readFg=()=>COLORS[(RC.fix||RC.today||1)-1][1];
 let S=Object.assign({font:READ_FONT,size:19,lh:1.8,mx:20,my:28,anim:false,wt:READ_WT,align:'justify',ttsRate:1,ttsKo:'',ttsJa:'',ttsTalk:true},LS.get('set',{}));S.anim=false; // 넘김 애니메이션은 v1.2.0부터 항상 끔
-if(!S.colorUnified){Object.assign(S,{colorUnified:1,lh:1.7,align:'left'});LS.set('set',S)} // 주야 통합(v3.2.0) 1회 적용. 3.2.1까지는 저장하지 않고 켤 때마다 적용했음
+if(!S.colorUnified){Object.assign(S,{colorUnified:1,lh:1.7,align:'left'});LS.set('set',S)} // 색과 무관. 3.2.0-3.2.1이 저장하지 않고 켤 때마다 입히던 줄 간격·정렬을 한 번 저장함. 지우면 설정을 안 만진 폰의 간격이 옛값으로 튐
 
 
 /* ---------- 서버 백업 (위치·책갈피·다 읽음, 본인만 보는 칸) ---------- */
