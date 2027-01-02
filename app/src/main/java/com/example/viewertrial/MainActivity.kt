@@ -3,13 +3,18 @@ package com.example.viewertrial
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.Settings
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -33,23 +38,37 @@ import java.util.Locale
  * 내 서재 뷰어 시험 앱.
  * - 고정 주소 https://appassets.androidplatform.net/assets/index.html (바꾸면 책·기록이 안 보임)
  * - 책은 앱 안 파일로 읽고, 인터넷은 업데이트 확인에만 씀
- * - 뒤로가기: 전체화면 해제 -> 시트 닫기 -> 메뉴 닫기 -> 책 닫기 -> 앱 종료
+ * - 책을 읽는 동안은 항상 전체화면. 웹이 setReading으로 알려 줌
+ * - 뒤로가기: 시트 닫기 -> 메뉴 닫기 -> 책 닫기 -> 앱 종료 (순서는 웹의 __trialBack이 정함)
  * - 자동 백업: 웹이 JSON을 넘기면 SAF로 고른 폴더에 파일로 씀 (최근 7개, 앱을 지워도 남음)
  */
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
-    private var customView: View? = null
-    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+    private lateinit var root: FrameLayout
+    private var reading = false            // 책을 읽는 중이면 전체화면 + 독서 배경색
+    private var appColor = Color.parseColor("#202C40")
+    private var readColor = appColor
+    private var darkIcons = false
     private var pendingBackup: String? = null
     private val prefs by lazy { getSharedPreferences("trial", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         webView = WebView(this)
-        webView.setBackgroundColor(android.graphics.Color.parseColor("#202C40")) // 켤 때 다른 색이 번쩍이지 않게
-        setContentView(webView)
+        root = FrameLayout(this)
+        root.addView(webView, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        // 전체화면에서 카메라 구멍 자리는 글자가 안 가리게 비우고 바탕색으로 채움
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            val cut = if (reading && Build.VERSION.SDK_INT >= 28) insets.displayCutout else null
+            if (Build.VERSION.SDK_INT >= 28) v.setPadding(cut?.safeInsetLeft ?: 0, cut?.safeInsetTop ?: 0,
+                cut?.safeInsetRight ?: 0, cut?.safeInsetBottom ?: 0)
+            insets
+        }
+        setContentView(root)
+        applyScreen() // 켤 때 다른 색이 번쩍이지 않게
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -96,21 +115,6 @@ class MainActivity : Activity() {
                     false
                 }
             }
-
-            override fun onShowCustomView(view: View, callback: CustomViewCallback) {
-                if (customView != null) {
-                    callback.onCustomViewHidden()
-                    return
-                }
-                customView = view
-                customViewCallback = callback
-                (window.decorView as FrameLayout).addView(view, FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT))
-                applyImmersive(true)
-            }
-
-            override fun onHideCustomView() = hideCustomView()
         }
         webView.addJavascriptInterface(Bridge(), "AndroidTrial")
         if (savedInstanceState == null) {
@@ -121,34 +125,54 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun applyImmersive(on: Boolean) {
-        val controller = window.insetsController ?: return
-        if (on) {
-            controller.hide(WindowInsets.Type.systemBars())
-            controller.systemBarsBehavior =
-                WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        } else {
-            controller.show(WindowInsets.Type.systemBars())
+    /** 막대 색, 바탕색, 전체화면을 지금 상태(읽는 중인지)에 맞춤. 여러 번 불러도 됨 */
+    @Suppress("DEPRECATION")
+    private fun applyScreen() {
+        val c = if (reading) readColor else appColor
+        window.setBackgroundDrawable(ColorDrawable(c))
+        root.setBackgroundColor(c)
+        webView.setBackgroundColor(c)
+        window.statusBarColor = c
+        window.navigationBarColor = c
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = if (reading) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
         }
+        if (Build.VERSION.SDK_INT >= 30) {
+            val controller = window.decorView.windowInsetsController
+            val flag = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            controller?.setSystemBarsAppearance(if (darkIcons && !reading) flag else 0, flag)
+            if (reading) {
+                controller?.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller?.hide(WindowInsets.Type.systemBars())
+            } else controller?.show(WindowInsets.Type.systemBars())
+        } else {
+            window.decorView.systemUiVisibility = if (reading) View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                else if (darkIcons) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                else 0
+        }
+        root.requestApplyInsets()
     }
 
-    private fun hideCustomView() {
-        val view = customView ?: return
-        (window.decorView as FrameLayout).removeView(view)
-        customView = null
-        customViewCallback?.onCustomViewHidden()
-        customViewCallback = null
-        applyImmersive(false)
+    // 다른 앱, 알림창, 물음창, 화면 회전 뒤에도 읽는 중이면 다시 전체화면
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && reading) applyScreen()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (reading) applyScreen()
     }
 
     @Deprecated("시험 앱: 뒤로가기 규약을 한 곳에서 처리")
     override fun onBackPressed() {
         webView.evaluateJavascript("(window.__trialBack&&window.__trialBack())?'1':'0'") { result ->
             if (result != "\"1\"") {
-                if (customView != null) hideCustomView()
-                else {
-                    @Suppress("DEPRECATION") super.onBackPressed()
-                }
+                @Suppress("DEPRECATION") super.onBackPressed()
             }
         }
     }
@@ -202,7 +226,14 @@ class MainActivity : Activity() {
 
     inner class Bridge {
         @JavascriptInterface
-        fun setSystemBars(hex: String, lightIcons: Boolean) { runOnUiThread { try { val c = android.graphics.Color.parseColor(hex); window.statusBarColor = c; window.navigationBarColor = c; val flag = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS; window.insetsController?.setSystemBarsAppearance(if (lightIcons) flag else 0, flag) } catch (_: Exception) {} } }
+        fun setSystemBars(hex: String, lightIcons: Boolean) {
+            runOnUiThread { try { appColor = Color.parseColor(hex); darkIcons = lightIcons; applyScreen() } catch (_: Exception) {} }
+        }
+        /** 책을 열 때 true, 닫을 때 false. hex는 독서 배경색 */
+        @JavascriptInterface
+        fun setReading(on: Boolean, hex: String) {
+            runOnUiThread { try { readColor = Color.parseColor(hex); reading = on; applyScreen() } catch (_: Exception) {} }
+        }
         @JavascriptInterface
         fun getVersion(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
         @JavascriptInterface
