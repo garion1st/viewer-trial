@@ -109,6 +109,7 @@ input[type=text],input[type=number],input[type=search],select{background:var(--c
 #flow img,#flow svg,#measure img,#measure svg{max-width:100%;max-height:calc(var(--ph) - 8px);display:block;margin:0 auto;break-inside:avoid;object-fit:contain}
 #flow h1,#flow h2,#flow h3,#measure h1,#measure h2,#measure h3{font-size:1.2em;line-height:1.35;margin:.6em 0;break-after:avoid}
 #flow a{color:inherit}
+#flow [color]{color:inherit}#flow [bgcolor]{background:transparent} /* 책이 적어 둔 색이 칠판에 묻히지 않게 (v3.2.2) */
 #flow a[data-lk]{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em} /* 책 안 링크(각주 등) — 누르면 그 자리로 (v1.5.0) */
 #flow mark{background:#f3c64d;color:#111}
 #pdfbox{position:absolute;inset:0;touch-action:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -173,7 +174,6 @@ body,#lib{background:var(--bg)!important;color:var(--ink)!important}
 #botnav button.on{background:var(--soft)!important;color:var(--accent)!important}
 .badgeLine{background:var(--accent)!important}
 #home h1,#my h1,#attendPage h1{font-family:serif}
-#themeBtn{border:0;border-radius:999px;background:var(--surface);color:var(--accent);padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .sheet{background:var(--elev)!important;color:var(--ink)!important}.sheet button{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--hair)!important}.sheet button.on{border-color:var(--accent)!important;color:var(--accent)!important}input[type=range]{accent-color:var(--accent)}
 #books .book{background:transparent!important;box-shadow:none!important;padding:0!important}.coverWrap{border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.3)}#botnav button{background:transparent!important;box-shadow:none!important}#botnav button.on{background:var(--soft)!important}
 .sheet label{display:block;margin:20px 0 8px;font-size:12px;color:var(--muted)}.sheet .opts{display:flex;flex-wrap:wrap;gap:8px}.sheet button{min-height:44px;border-radius:12px;padding:10px 14px}
@@ -218,7 +218,7 @@ body.tab-my #lib #my{display:flex!important;flex-direction:column}
 #my h1{order:0;font-size:26px;margin:4px 0 10px}
 #my img{order:1;height:calc(100dvh - 300px)!important;object-position:top;border-radius:18px;margin:0 0 14px!important;width:100%!important}
 #my>*:not(h1):not(img){order:2}
-@font-face{font-family:'Pretendard Variable';src:url('fonts/PretendardVariable.woff2') format('woff2-variations');font-weight:45 920;font-style:normal;font-display:swap}
+@font-face{font-family:'Pretendard Variable';src:url('assets/fonts/PretendardVariable.woff2') format('woff2-variations');font-weight:45 920;font-style:normal;font-display:swap}
 </style>
 </head>
 <body>
@@ -256,7 +256,7 @@ body.tab-my #lib #my{display:flex!important;flex-direction:column}
   <div class="menu hide" id="mtop"><button id="backBtn" aria-label="서재로">←</button><span class="ttl" id="rTitle"></span><button id="bmBtn">책갈피</button><img src="assets/stamp0.webp" alt="귤이" style="width:44px;height:44px;object-fit:cover;border-radius:10px"></div>
   <div class="menu hide" id="mbot">
     <div class="row"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="진행률"><button id="pgbtn">-</button></div>
-    <div class="row" style="justify-content:space-between;flex-wrap:wrap"><button id="tocBtn">목차</button><button id="bmListBtn">책갈피 목록</button><button id="setBtn">보기 설정</button><button id="readThemeBtn">색 바꾸기</button><button id="ttsBtn">읽어주기</button></div>
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap"><button id="tocBtn">목차</button><button id="bmListBtn">책갈피 목록</button><button id="setBtn">보기 설정</button><button id="ttsBtn">읽어주기</button></div>
   </div>
 </section>
 
@@ -286,13 +286,27 @@ const FONTS=[['system-ui,sans-serif','기본(시스템)'],['"Noto Sans KR",sans-
 const FONT_ORDER=[0,5,6,7,1,2,3,4]; // 화면에 보이는 순서(저장 번호는 그대로)
 let userFontName=null;
 async function loadUserFont(rec){try{if(!rec||!rec.buf)return false;const ff=new FontFace('UserFont',rec.buf);await ff.load();[...document.fonts].forEach(f=>{if(f.family==='UserFont'||f.family==='"UserFont"')document.fonts.delete(f)});document.fonts.add(ff);userFontName=rec.name;return true}catch(e){return false}}
-const THEMES=[['#000000','#c9ced6','검정'],['#16191e','#d6dbe2','다크'],['#f3ead7','#3b3226','세피아'],['#ffffff','#1d1f23','흰색'],['#1f2a22','#cfdccf','녹색'],['#2a2c30','#d4d6da','회색'],['#101b2d','#cfdcef','남색'],['#2b231d','#e3d5c3','갈색'],['#fbf6ea','#2f2a22','아이보리'],['#e9eaec','#202124','밝은 회색'],['#e4efe0','#253023','연두']];
-/* 독서 프리셋 (설정서 3-1·3-2 확정값, 고정). 글자 크기·여백은 건드리지 않음 → 주야간 전환해도 크기 그대로 */
-const PRESETS=[{id:'slot1',name:'잎새',bg:'#d3dccd',fg:'#1f2a3d',font:6,wt:550,lh:1.7,align:'left'},{id:'slot2',name:'바다',bg:null,fg:null},{id:'slot3',name:'종이',bg:null,fg:null},{id:'slot4',name:'칠판',bg:null,fg:null},{id:'slot5',name:'밤하늘',bg:null,fg:null}]; // 2027-01-02 주야 통합. 1번 잎새(연녹색 배경·짙은 남색 글자)만 채움, 나머지는 빈 자리
-const presetOn=p=>(S.bg||'').toLowerCase()===p.bg&&(S.fg||'').toLowerCase()===p.fg&&S.font===p.font&&S.wt===p.wt&&Math.abs(S.lh-p.lh)<.01&&S.align===p.align;
-function applyPreset(p){Object.assign(S,{bg:p.bg,fg:p.fg,font:p.font,wt:p.wt,lh:p.lh,align:p.align})}
-let S=Object.assign({font:3,theme:1,size:19,lh:1.8,mx:20,my:28,anim:false,wt:400,bg:null,fg:null,align:'justify',ttsRate:1,ttsKo:'',ttsJa:'',ttsTalk:true},LS.get('set',{}));S.anim=false; // 넘김 애니메이션은 v1.2.0부터 항상 끔
-if(!S.colorUnified){S.colorUnified=1;Object.assign(S,{bg:PRESETS[0].bg,fg:PRESETS[0].fg,font:6,wt:550,lh:1.7,align:'left'})} // 주야 통합 1회 적용
+/* ---------- 독서 색 (v3.2.2): 배경은 칠판 하나, 글자색 열한 개를 날마다 돌림 ---------- */
+const READ_BG='#1F3028',READ_FONT=6,READ_WT=550;
+const COLORS=[['산호색','#EDA89B'],['살구색','#E3AE82'],['노랑','#CCB879'],['연두색','#A7C287'],['민트색','#7CC7AD'],['청록색','#6FC7CC'],['하늘색','#81C1E2'],['파랑','#9DB9F0'],['보라색','#BEB1EC'],['분홍색','#E5A7C3'],['회백색','#BAB9B3']]; // 번호는 1부터. 저장·백업에 번호가 남으므로 순서를 바꾸지 않음
+const isColor=n=>Number.isInteger(n)&&n>=1&&n<=COLORS.length;
+/* 저장 모양 readColor = {left:남은 색 번호들, today:마지막으로 뽑힌 색, day:그 날짜, fix:고정한 색}. 0은 없음 */
+function normColor(x){x=x&&typeof x==='object'?x:{};const today=isColor(x.today)?x.today:0;
+  return {left:[...new Set(Array.isArray(x.left)?x.left:[])].filter(n=>isColor(n)&&n!==today),today,day:today&&typeof x.day==='string'?x.day:'',fix:isColor(x.fix)?x.fix:0}}
+let RC=normColor(LS.get('readColor',null));
+function readDay(d=new Date()){const t=new Date(d);if(t.getHours()<4)t.setDate(t.getDate()-1); // 하루는 폰 시각 새벽 4시에 시작
+  return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
+const nearColor=(a,b)=>a===b||(a<=10&&b<=10&&(Math.abs(a-b)===1||Math.abs(a-b)===9)); // 1-10은 고리, 11은 옆이 없음
+function drawColor(){ // 책을 열 때만 부름. 오늘 이미 뽑았으면 그대로
+  const day=readDay();if(RC.today&&RC.day===day)return;
+  const left=RC.left.length?RC.left:COLORS.map((_,i)=>i+1);
+  const far=RC.today?left.filter(n=>!nearColor(n,RC.today)):left,pool=far.length?far:left;
+  const n=pool[Math.floor(Math.random()*pool.length)];
+  RC={...RC,left:left.filter(x=>x!==n),today:n,day};LS.set('readColor',RC);
+}
+const readFg=()=>COLORS[(RC.fix||RC.today||1)-1][1];
+let S=Object.assign({font:READ_FONT,size:19,lh:1.8,mx:20,my:28,anim:false,wt:READ_WT,align:'justify',ttsRate:1,ttsKo:'',ttsJa:'',ttsTalk:true},LS.get('set',{}));S.anim=false; // 넘김 애니메이션은 v1.2.0부터 항상 끔
+if(!S.colorUnified){Object.assign(S,{colorUnified:1,lh:1.7,align:'left'});LS.set('set',S)} // 주야 통합(v3.2.0) 1회 적용. 3.2.1까지는 저장하지 않고 켤 때마다 적용했음
 
 
 /* ---------- 서버 백업 (위치·책갈피·다 읽음, 본인만 보는 칸) ---------- */
@@ -506,7 +520,7 @@ async function epubCoverThumb(buf){
 }
 async function pdfCoverThumb(buf){
   await loadPdfLib();if(!window.pdfjsLib)return null;
-  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0)),isEvalSupported:false}).promise;
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0)),...PDF_OPT}).promise;
   try{const pg=await pdf.getPage(1),v1=pg.getViewport({scale:1});
     const v=pg.getViewport({scale:240/v1.width});
     const cv=document.createElement('canvas');cv.width=Math.round(v.width);cv.height=Math.round(v.height);
@@ -690,8 +704,7 @@ let B=null; // 현재 책 {meta, kind, chunks[], toc[], pdf, ...}
 let cur={c:0,p:0,pages:1}, menuOn=false, pageMap=null, measureJob=0;
 const flow=$('flow'),stage=$('stage');
 function applyTheme(){
-  const [bg0,fg0]=THEMES[S.theme]||THEMES[1];const bg=S.bg||bg0,fg=S.fg||fg0;
-  $('reader').style.background=bg;$('reader').style.color=fg;
+  $('reader').style.background=READ_BG;$('reader').style.color=readFg();
   flow.style.fontFamily=FONTS[S.font][0];flow.style.fontSize=S.size+'px';flow.style.lineHeight=S.lh;flow.style.fontWeight=S.wt;flow.style.textAlign=S.align;
 }
 function topM(){return sbarOn()?Math.max(S.my,24):S.my}
@@ -815,6 +828,7 @@ async function openBook(id,ready){ // ready = 먼저 기다릴 것(시작할 때
       const d=meta.type==='txt'?txtChunks(decodeTxt(buf)):await epubParse(buf);
       if(late()){freeBook(d);return}
       const pos=meta.pos||{c:0,o:0},c=Math.min(pos.c||0,d.chunks.length-1);
+      drawColor();applyTheme();
       B={meta,kind:'flow',base:{c,o:pos.o||0},...d};updSbar();
       $('pdfbox').classList.add('hide');stage.classList.remove('hide');
       renderChunk(c);goOffset(pos.o||0,false,true);
@@ -946,16 +960,19 @@ function gotoFrac(f){
 
 /* ---------- PDF ---------- */
 let pdfLoad=null;
+const PDF_LIB=new URL('lib/',document.baseURI).href;
+const PDF_OPT={isEvalSupported:false,cMapUrl:PDF_LIB+'cmaps/',cMapPacked:true,standardFontDataUrl:PDF_LIB+'standard_fonts/'}; // 글꼴이 안 든 PDF용 글자표·기본 글꼴 (v3.2.2)
 function loadScript(u){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=u;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
 function loadPdfLib(){const base='lib/';return pdfLoad||(pdfLoad=Promise.all([loadScript(base+'pdf.min.js'),loadScript(base+'pdf.worker.min.js')]).catch(e=>{pdfLoad=null;throw e}))}
 async function pdfOpen(meta,buf,late){
   try{await loadPdfLib()}catch(e){}
   if(late())return false;
   if(!window.pdfjsLib)throw new Error('PDF 엔진을 불러오지 못했어요(인터넷 확인)');
-  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise,toc=[];
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf),...PDF_OPT}).promise,toc=[];
   try{const ol=late()?[]:await pdf.getOutline();for(const o of ol||[]){let d=o.dest;if(typeof d==='string')d=await pdf.getDestination(d);if(d&&d[0]){toc.push({t:o.title,c:await pdf.getPageIndex(d[0])})}}}catch(e){}
   if(late()){pdf.destroy();return false}
   const c=Math.min(meta.pos?.c||0,pdf.numPages-1);
+  drawColor();applyTheme();
   B={meta,kind:'pdf',pdf,toc,n:pdf.numPages,page:c,base:{c,o:0},cache:new Map(),zoom:{s:1,x:0,y:0}};
   stage.classList.add('hide');$('pdfbox').classList.remove('hide');
   await pdfGo(c,true);return !late();
@@ -1232,11 +1249,11 @@ $('tocBtn').onclick=()=>{const t=B.toc||[];
   openSheet(`<h2>목차<button data-close>닫기</button></h2>${t.length?'<ul>'+t.map((x,i)=>`<li><button data-i="${i}">${esc(x.t||'(제목 없음)')}</button></li>`).join('')+'</ul>':'<p>이 책에는 목차 정보가 없어요. (txt는 목차가 없어요)</p>'}`,e=>{const i=e.target.closest('[data-i]')?.dataset.i;if(i!=null){closeSheet();hideMenu();jump(t[+i].c,t[+i].o||0)}})};
 /* 보기 설정 */
 function setSheet(){
-  const opt=(k,arr,lab)=>`<div class="opts">${arr.map((a,i)=>`<button data-k="${k}" data-v="${i}" class="${S[k]===i&&!(k==='theme'&&(S.bg||S.fg))?'on':''}">${lab(a)}</button>`).join('')}</div>`;
+  const chip=(n,lab,fg)=>`<button data-fix="${n}" class="${RC.fix===n?'on':''}">${fg?`<span style="display:inline-block;padding:0 6px;border-radius:4px;margin-right:6px;background:${READ_BG};color:${fg};font-weight:700">가</span>`:''}${lab}</button>`;
   const rng=(k,min,max,st,u)=>`<div class="row"><button data-step="${k}" data-d="${-st}">−</button><input type="range" data-r="${k}" min="${min}" max="${max}" step="${st}" value="${S[k]}"><button data-step="${k}" data-d="${st}">+</button><span style="width:52px;text-align:right">${S[k]}${u}</span></div>`;
   openSheet(`<h2>보기 설정<button data-close>닫기</button></h2>
-  <label>독서 색</label><div class="opts">${PRESETS.map(p=>p.bg?`<button data-pre="${p.id}" class="${presetOn(p)?'on':''}"><span style="display:inline-block;padding:0 6px;border-radius:4px;margin-right:6px;background:${p.bg};color:${p.fg};border:1px solid #555">가</span>${p.name}</button>`:`<button data-pre="${p.id}" style="opacity:.45">${p.name} · 빈 자리</button>`).join('')}</div>
-  <p style="margin:4px 0 0;color:var(--sub);font-size:13px">배경·글자색·Pretendard·굵기·줄 간격 1.7·왼쪽 정렬을 한 번에 바꿔요. 글자 크기·여백은 그대로 둬요.</p>
+  <label>독서 색 · 칠판</label><div class="opts">${chip(0,'날마다 바뀜')}${COLORS.map(([nm,fg],i)=>chip(i+1,nm,fg)).join('')}</div>
+  <p style="margin:4px 0 0;color:var(--sub);font-size:13px">그날 책을 처음 열 때 글자색이 새로 뽑혀요. 색을 하나 고르면 그 색으로 고정돼요.</p>
 
   <details><summary>글자 조정</summary><label>정렬</label><div class="opts"><button data-al="justify" class="${S.align==='justify'?'on':''}">양쪽 정렬</button><button data-al="left" class="${S.align==='left'?'on':''}">왼쪽 정렬</button></div>
   <label>글자 크기</label>${rng('size',12,36,1,'px')}
@@ -1244,11 +1261,8 @@ function setSheet(){
   <label>좌우 여백</label>${rng('mx',0,60,4,'px')}
   <label>위아래 여백</label>${rng('my',8,80,4,'px')}</details>`,e=>{
     const t=e.target.closest('button');if(!t)return;
-    if(t.id==='themeBtn'){window.__toggleTheme();setSheet();return}
-    else if(t.dataset.pre){const p=PRESETS.find(x=>x.id===t.dataset.pre);if(p&&p.bg){applyPreset(p);toast(p.name+' 적용')}else if(p){toast(p.name+'은 아직 빈 자리예요');return}}
+    if(t.dataset.fix){RC={...RC,fix:+t.dataset.fix};LS.set('readColor',RC);toast(RC.fix?COLORS[RC.fix-1][0]+'으로 고정했어요':'고정을 풀었어요')}
     else if(t.dataset.al){S.align=t.dataset.al}
-    else if(t.dataset.k){S[t.dataset.k]=+t.dataset.v;if(t.dataset.k==='theme'){S.bg=null;S.fg=null}}
-    else if(t.dataset.cres){S.bg=null;S.fg=null}
     else if(t.dataset.talk){S.ttsTalk=t.dataset.talk==='1'}
     else if(t.dataset.step){const k=t.dataset.step;S[k]=Math.round((S[k]+(+t.dataset.d))*10)/10}
     else if(t.dataset.ufadd){$('fontFile').click();return}
@@ -1258,18 +1272,9 @@ function setSheet(){
   });
   $('sheet').querySelectorAll('[data-r]').forEach(r=>r.addEventListener('change',()=>{S[r.dataset.r]=+r.value;applySettings();setSheet()}));
   [['vKo','ttsKo'],['vJa','ttsJa']].forEach(([id,k])=>{const el=$(id);if(el)el.addEventListener('change',()=>{S[k]=el.value;LS.set('set',S)})});
-  [['cBg','bg'],['cFg','fg']].forEach(([id,k])=>{const el=$(id);if(!el)return;el.addEventListener('input',()=>{S[k]=el.value;applySettings()});el.addEventListener('change',()=>{S[k]=el.value;applySettings();setSheet()})});
 }
 $('setBtn').onclick=setSheet;window.__setSheet=setSheet;
-window.__toggleTheme=function(){const keepLh=S.lh,keepAlign=S.align;
-  const filled=PRESETS.filter(p=>p.bg);
-  const cur=filled.findIndex(p=>(S.bg||'').toLowerCase()===p.bg);
-  const nx=filled[(cur+1)%filled.length];
-  applyPreset(nx);S.lh=keepLh;S.align=keepAlign;
-  applySettings();toast(nx.name);
-};
-$('readThemeBtn').onclick=()=>window.__toggleTheme();
-function clampS(){if(!THEMES[S.theme])S.theme=1;if(S.align!=='left')S.align='justify';const hx=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v:null;S.bg=hx(S.bg);S.fg=hx(S.fg);S.wt=Math.min(700,Math.max(300,Math.round((+S.wt||400)/50)*50));if(S.font===7&&!userFontName)S.font=0;if(!FONTS[S.font])S.font=0;S.size=Math.min(36,Math.max(12,S.size));S.lh=Math.min(2.6,Math.max(1.2,S.lh));S.mx=Math.min(60,Math.max(0,S.mx));S.my=Math.min(80,Math.max(8,S.my));S.ttsRate=Math.min(2,Math.max(1,Math.round((+S.ttsRate||1)*10)/10));S.ttsTalk=S.ttsTalk!==false;if(typeof S.ttsKo!=='string')S.ttsKo='';if(typeof S.ttsJa!=='string')S.ttsJa=''}
+function clampS(){delete S.theme;delete S.bg;delete S.fg;S.font=READ_FONT;S.wt=READ_WT;if(S.align!=='left')S.align='justify';S.size=Math.min(36,Math.max(12,S.size));S.lh=Math.min(2.6,Math.max(1.2,S.lh));S.mx=Math.min(60,Math.max(0,S.mx));S.my=Math.min(80,Math.max(8,S.my));S.ttsRate=Math.min(2,Math.max(1,Math.round((+S.ttsRate||1)*10)/10));S.ttsTalk=S.ttsTalk!==false;if(typeof S.ttsKo!=='string')S.ttsKo='';if(typeof S.ttsJa!=='string')S.ttsJa=''}
 function applySettings(){clampS();LS.set('set',S);if(!B)return;applyTheme();
   if(B.kind==='flow')relayout()
 }
@@ -1315,7 +1320,7 @@ async function trialBackup(reason){
     for(const [k,v] of Object.entries(recStore()))if(!byKey.has(k))byKey.set(k,{key:k,...v});
     const books=[...byKey.values()];
     const extra={attendDays:LS.get('attendDays',{}),libCols:localStorage.getItem('libCols')||'3',
-      appTheme:localStorage.getItem('appTheme')||'dark',libOrder:LS.get('libOrder',[]),sort:window.__libSort||'recent'};
+      appTheme:localStorage.getItem('appTheme')||'dark',libOrder:LS.get('libOrder',[]),sort:window.__libSort||'recent',readColor:RC};
     const core=JSON.stringify({settings:S,books,...extra});
     let hash=0;for(let i=0;i<core.length;i++)hash=(Math.imul(hash,31)+core.charCodeAt(i))>>>0;
     const hs=String(hash);
@@ -1341,6 +1346,7 @@ window.__restoreBackup=async function(f){
     if(p.libCols)localStorage.setItem('libCols',p.libCols);
     if(p.appTheme)localStorage.setItem('appTheme',p.appTheme);
     if(p.libOrder)LS.set('libOrder',p.libOrder);
+    if(p.readColor){RC=normColor(p.readColor);LS.set('readColor',RC)}
     if(p.sort){window.__libSort=p.sort;LS.set('sort',p.sort)}
     toast('백업에서 되살렸어요: 기록 '+p.books.length+'권, 지금 책에 붙은 것 '+merged+'권',3000);
     if(window.__applyAppTheme)window.__applyAppTheme(p.appTheme||localStorage.getItem('appTheme')||'dark');
