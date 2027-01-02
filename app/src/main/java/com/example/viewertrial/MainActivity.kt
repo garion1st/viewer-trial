@@ -48,6 +48,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         webView = WebView(this)
+        webView.setBackgroundColor(android.graphics.Color.parseColor("#202C40")) // 켤 때 다른 색이 번쩍이지 않게
         setContentView(webView)
         webView.settings.apply {
             javaScriptEnabled = true
